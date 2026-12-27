@@ -1,0 +1,1733 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+<meta name="description" content="Клинический калькулятор нутритивной поддержки ОРИТ на основе ESPEN 2023 и ASPEN 2022. Версия 4.2.">
+<title>Нутритивная Поддержка ОРИТ | Suport Nutrițional ATI | ICU Nutrition</title>
+<script src="https://telegram.org/js/telegram-web-app.js" async></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&display=swap');
+
+  :root {
+    --bg-deep:    #0a0d14;
+    --bg-panel:   #0f1520;
+    --bg-card:    #141b28;
+    --bg-input:   #1a2236;
+    --border:     #1e2d45;
+    --accent:     #3b82f6;
+    --accent2:    #06b6d4;
+    --warn:       #f59e0b;
+    --danger:     #ef4444;
+    --ok:         #10b981;
+    --text-pri:   #e2e8f0;
+    --text-sec:   #94a3b8;
+    --text-dim:   #64748b;
+    --grad-ep-start: #0e7490;
+    --grad-ep-end:   #06b6d4;
+    --grad-pp-start: #1e40af;
+    --grad-pp-end:   #3b82f6;
+    --mono:       'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+    --sans:       'Sora', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --radius:     8px;
+    --radius-lg:  14px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg-deep);
+    color: var(--text-pri);
+    min-height: 100vh;
+    line-height: 1.5;
+    padding-bottom: 24px;
+  }
+
+  .header {
+    background: linear-gradient(135deg, #0a0d14 0%, #0d1829 50%, #0a0d14 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(10px);
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .header-title h1 {
+    font-family: var(--mono);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--accent2);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .header-title p {
+    font-size: 0.7rem;
+    color: var(--text-sec);
+    font-family: var(--mono);
+  }
+  .badge {
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    padding: 3px 7px;
+    border-radius: 4px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  .badge-espen { background: rgba(59,130,246,0.15); color: var(--accent); border: 1px solid rgba(59,130,246,0.3); }
+  .badge-aspen { background: rgba(6,182,212,0.15); color: var(--accent2); border: 1px solid rgba(6,182,212,0.3); }
+
+  .lang-toggle {
+    display: flex;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .lang-toggle input[type="radio"] { display: none; }
+  .lang-btn {
+    padding: 4px 10px;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    background: transparent;
+    color: var(--text-sec);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .lang-btn.active { background: var(--accent); color: white; }
+
+  .main {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 20px 14px;
+    display: grid;
+    grid-template-columns: 440px 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .panel-icon {
+    width: 26px; height: 26px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.85rem;
+  }
+  .icon-blue  { background: rgba(59,130,246,0.15); }
+  .icon-cyan  { background: rgba(6,182,212,0.15); }
+
+  .panel-title {
+    font-size: 0.72rem;
+    font-weight: 600;
+    font-family: var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-sec);
+  }
+  .panel-body { padding: 18px; }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-full  { grid-column: 1 / -1; }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label {
+    font-size: 0.66rem;
+    font-family: var(--mono);
+    color: var(--text-sec);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .field input,
+  .field select {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    color: var(--text-pri);
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    outline: none;
+    width: 100%;
+  }
+  .field input:focus,
+  .field select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(59,130,246,0.15);
+  }
+  .field optgroup {
+    background: var(--bg-panel);
+    color: var(--accent2);
+    font-weight: 600;
+  }
+
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0;
+  }
+  .checkbox-row input[type="checkbox"] {
+    width: 16px; height: 16px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .checkbox-row label {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--text-pri);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .mode-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .sub-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .mode-toggle label, .sub-toggle label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 4px;
+    cursor: pointer;
+    font-size: 0.68rem;
+    font-family: var(--mono);
+    font-weight: 600;
+    color: var(--text-sec);
+    background: var(--bg-input);
+    text-align: center;
+  }
+  .mode-toggle input[type="radio"], .sub-toggle input[type="radio"] { display: none; }
+  .mode-toggle input[type="radio"]:checked + label { background: var(--accent); color: white; }
+  .sub-toggle input[type="radio"]:checked + label { background: var(--accent2); color: #052e16; }
+
+  .mod-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .mod-row {
+    display: grid;
+    grid-template-columns: 1fr 92px;
+    gap: 8px;
+    align-items: end;
+  }
+
+  .split-container {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    margin-bottom: 14px;
+  }
+  .split-bar-wrap {
+    position: relative;
+    height: 26px;
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 8px 0;
+    border: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .split-bar-ep, .split-bar-pp {
+    position: absolute;
+    top: 0; bottom: 0;
+    display: flex; align-items: center;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: white;
+    white-space: nowrap;
+    overflow: hidden;
+    transition: width 0.15s ease;
+  }
+  .split-bar-ep { left: 0; padding-left: 8px; background: linear-gradient(90deg, var(--grad-ep-start), var(--grad-ep-end)); }
+  .split-bar-pp { right: 0; padding-right: 8px; justify-content: flex-end; background: linear-gradient(90deg, var(--grad-pp-start), var(--grad-pp-end)); }
+  .split-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+  .split-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: white;
+    border: 3px solid var(--accent);
+  }
+  .split-steps { display: flex; justify-content: space-between; margin-top: 8px; gap: 4px; flex-wrap: wrap; }
+  .split-step-btn {
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    padding: 3px 6px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    color: var(--text-sec);
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .split-step-btn.active { background: var(--accent); color: white; }
+
+  .btn-calc {
+    width: 100%;
+    padding: 12px;
+    margin-top: 16px;
+    background: linear-gradient(135deg, #1d4ed8, #2563eb);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .btn-autofill {
+    width: 100%;
+    padding: 8px;
+    background: rgba(6,182,212,0.15);
+    border: 1px solid rgba(6,182,212,0.45);
+    color: var(--accent2);
+    border-radius: var(--radius);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-autofill:hover { background: rgba(6,182,212,0.25); }
+  .btn-secondary {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text-sec);
+    padding: 7px 12px;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-copy {
+    background: rgba(16,185,129,0.15);
+    border: 1px solid rgba(16,185,129,0.4);
+    color: var(--ok);
+  }
+  .btn-copy:hover { background: rgba(16,185,129,0.25); }
+  .action-bar { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+  .metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .metric-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .metric-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+  .metric-card.blue::before  { background: var(--accent); }
+  .metric-card.cyan::before  { background: var(--accent2); }
+  .metric-card.amber::before { background: var(--warn); }
+  .metric-label { font-family: var(--mono); font-size: 0.6rem; font-weight: 600; text-transform: uppercase; color: var(--text-dim); }
+  .metric-value { font-family: var(--mono); font-size: 1.35rem; font-weight: 600; color: var(--text-pri); margin: 2px 0; }
+  .metric-unit  { font-family: var(--mono); font-size: 0.65rem; color: var(--text-sec); }
+
+  .data-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.76rem; }
+  .data-table th { background: var(--bg-deep); padding: 8px 10px; text-align: left; font-size: 0.62rem; color: var(--text-dim); border-bottom: 1px solid var(--border); }
+  .data-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); color: var(--text-sec); }
+  .data-table td .val { color: var(--accent2); font-weight: 600; }
+
+  .mix-detail { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-top: 10px; font-family: var(--mono); font-size: 0.76rem; line-height: 1.65; }
+
+  .alert-box { border-radius: var(--radius); padding: 10px 14px; font-size: 0.74rem; font-family: var(--mono); margin-top: 8px; }
+  .alert-danger { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.3); color: var(--danger); }
+  .alert-warn   { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.3); color: var(--warn); }
+  .alert-ok     { background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.3); color: var(--ok); }
+  .alert-info   { background: rgba(59,130,246,0.08); border: 1px solid rgba(59,130,246,0.3); color: var(--accent); }
+
+  .recommendation-box { background: rgba(6,182,212,0.06); border: 1px solid rgba(6,182,212,0.25); border-radius: var(--radius); padding: 12px 14px; margin-top: 12px; }
+  .recommendation-title { font-family: var(--mono); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: var(--accent2); margin-bottom: 8px; }
+  .recommendation-list { list-style: none; }
+  .recommendation-list li { font-family: var(--mono); font-size: 0.7rem; color: var(--text-sec); padding: 3px 0 3px 16px; position: relative; }
+  .recommendation-list li::before { content: '▹'; position: absolute; left: 2px; color: var(--accent2); }
+
+  .method-note { font-size: 0.66rem; font-family: var(--mono); color: var(--text-dim); background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; margin-top: 10px; }
+  hr.sep { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+  .divider-label { font-family: var(--mono); font-size: 0.62rem; text-transform: uppercase; color: var(--text-dim); padding: 6px 0 4px; font-weight: 600; }
+  .footer { text-align: center; padding: 16px; font-family: var(--mono); font-size: 0.62rem; color: var(--text-dim); border-top: 1px solid var(--border); margin-top: 12px; }
+  .placeholder-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 50px 20px; gap: 12px; color: var(--text-dim); text-align: center; font-family: var(--mono); font-size: 0.76rem; }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 15, 0.92);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    padding: 16px;
+    backdrop-filter: blur(6px);
+  }
+  .modal-box {
+    background: var(--bg-panel);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    max-width: 560px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-box h3 { font-family: var(--mono); color: var(--warn); font-size: 0.95rem; margin-bottom: 12px; text-transform: uppercase; }
+  .modal-box p { font-size: 0.8rem; color: var(--text-sec); margin-bottom: 12px; line-height: 1.55; }
+  .modal-lang-row { display: flex; gap: 8px; margin-bottom: 14px; }
+  .modal-accept-btn {
+    width: 100%;
+    padding: 12px;
+    background: var(--accent);
+    border: none;
+    color: white;
+    border-radius: var(--radius);
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--ok);
+    color: #052e16;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 10px 20px;
+    border-radius: 20px;
+    z-index: 3000;
+    display: none;
+  }
+
+  @media (max-width: 900px) { .main { grid-template-columns: 1fr; } .metric-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 500px) { .metric-grid { grid-template-columns: 1fr; } .form-grid { grid-template-columns: 1fr; } }
+  @media print {
+    body { background: white; color: black; }
+    .header, .lang-toggle, .btn-calc, .action-bar, .footer, .mode-toggle, .sub-toggle, .btn-autofill, #sectionCOMBO, .modal-overlay { display: none !important; }
+    .panel { background: white; border: 1px solid #ccc; }
+    .metric-value { color: black !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="modal-overlay" id="disclaimerModal" style="display:none;">
+  <div class="modal-box">
+    <div class="modal-lang-row">
+      <button class="btn-secondary" onclick="setLang('ru')">RU</button>
+      <button class="btn-secondary" onclick="setLang('ro')">RO</button>
+      <button class="btn-secondary" onclick="setLang('en')">EN</button>
+    </div>
+    <h3 id="modalTitle">Отказ от ответственности и условия использования</h3>
+    <p id="modalP1"></p>
+    <p id="modalP2"></p>
+    <p id="modalP3"></p>
+    <p id="modalP4"></p>
+    <button class="modal-accept-btn" id="modalAcceptBtn" onclick="acceptDisclaimer()">Принимаю</button>
+  </div>
+</div>
+
+<div class="toast" id="toastMsg">Скопировано</div>
+
+<div class="header">
+  <div class="header-title">
+    <h1 id="hTitle">Нутритивная Поддержка ОРИТ</h1>
+    <p id="hSub">Калькулятор нутритивной поддержки — Реанимация / ATI</p>
+  </div>
+  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+    <span class="badge badge-espen">ESPEN 2023</span>
+    <span class="badge badge-aspen">ASPEN 2022</span>
+    <div class="lang-toggle" role="radiogroup">
+      <input type="radio" name="lang" id="lru" value="ru" checked onchange="setLang('ru')">
+      <label for="lru" class="lang-btn active">RU</label>
+      <input type="radio" name="lang" id="lro" value="ro" onchange="setLang('ro')">
+      <label for="lro" class="lang-btn">RO</label>
+      <input type="radio" name="lang" id="len" value="en" onchange="setLang('en')">
+      <label for="len" class="lang-btn">EN</label>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  <div>
+    <div class="panel" style="margin-bottom:14px;">
+      <div class="panel-header">
+        <div class="panel-icon icon-blue">👤</div>
+        <span class="panel-title" id="pPatient">Данные пациента</span>
+        <span style="margin-left:auto; display:flex; gap:6px;">
+          <button class="btn-secondary" onclick="resetToDefault()" id="btnReset" style="padding:4px 8px;">↺ Сброс</button>
+          <button class="btn-secondary" onclick="showDisclaimerModal()" style="padding:4px 8px;">§</button>
+        </span>
+      </div>
+      <div class="panel-body">
+        <div class="form-grid">
+          <div class="field">
+            <label for="age" id="lAge">Возраст (лет)</label>
+            <input type="number" id="age" min="16" max="120" value="55" step="1">
+          </div>
+          <div class="field">
+            <label for="sex" id="lSex">Пол</label>
+            <select id="sex">
+              <option value="m" id="oMale">Мужской</option>
+              <option value="f" id="oFemale">Женский</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="height" id="lHeight">Рост (см)</label>
+            <input type="number" id="height" min="100" max="250" value="175" step="0.5">
+          </div>
+          <div class="field">
+            <label for="weight" id="lWeight">Масса тела (кг)</label>
+            <input type="number" id="weight" min="30" max="300" value="80" step="0.5">
+          </div>
+          <div class="field form-full">
+            <label id="lBMI">ИМТ / скорректированная масса</label>
+            <div id="bmiDisplay" style="font-family:var(--mono);font-size:0.78rem;color:var(--accent2);">—</div>
+          </div>
+          <div class="field form-full">
+            <label for="phase" id="lPhase">Фаза критического состояния</label>
+            <select id="phase" onchange="renderResults()">
+              <option value="early" id="oEarly">Ранняя острая (1–3 сут)</option>
+              <option value="acute" id="oAcute" selected>Острая (4–7 сут)</option>
+              <option value="late" id="oLate">Поздняя / Стабильная (>7 сут)</option>
+            </select>
+          </div>
+          <div class="field form-full">
+            <label for="stress" id="lStress">Клиническая категория (ESPEN 2023)</label>
+            <select id="stress" onchange="renderResults()">
+              <option value="surgery" id="oSurg">Плановая хирургия</option>
+              <option value="sepsis" id="oSepsis" selected>Сепсис / пневмония</option>
+              <option value="trauma" id="oTrauma">Тяжёлая травма / политравма</option>
+              <option value="burns" id="oBurns">Ожоги >40% поверхности тела</option>
+              <option value="ecmo" id="oEcmo">ЭКМО</option>
+            </select>
+          </div>
+          <div class="field form-full">
+            <div class="checkbox-row">
+              <input type="checkbox" id="crrtMode" onchange="renderResults()">
+              <label for="crrtMode" id="lblCRRT">Заместительная почечная терапия (CRRT)</label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-icon icon-cyan">🍶</div>
+        <span class="panel-title" id="pNutrMode">Режим питания</span>
+      </div>
+      <div class="panel-body">
+        <div class="mode-toggle">
+          <input type="radio" name="mode" id="mPP" value="pp" checked onchange="toggleMode()">
+          <label for="mPP" id="lblPP">Парентер.</label>
+          <input type="radio" name="mode" id="mEP" value="ep" onchange="toggleMode()">
+          <label for="mEP" id="lblEP">Энтеральн.</label>
+          <input type="radio" name="mode" id="mCOMBO" value="combo" onchange="toggleMode()">
+          <label for="mCOMBO" id="lblCOMBO">Комбинир.</label>
+        </div>
+
+        <div id="sectionCOMBO" style="display:none;">
+          <div class="split-container">
+            <div style="display:flex; justify-content:space-between; font-family:var(--mono); font-size:0.7rem;">
+              <span id="lblSplitTitle" style="color:var(--text-sec);">Соотношение ЭП / ПП</span>
+              <span><span id="epPctDisplay" style="color:var(--accent2);">50%</span> / <span id="ppPctDisplay" style="color:var(--accent);">50%</span></span>
+            </div>
+            <div class="split-bar-wrap" onclick="handleBarClick(event)">
+              <div class="split-bar-ep" id="splitBarEP" style="width:50%;">50%</div>
+              <div class="split-bar-pp" id="splitBarPP" style="width:50%;">50%</div>
+            </div>
+            <input type="range" class="split-slider" id="splitSlider" min="0" max="100" step="5" value="50" oninput="onSplitChange(this.value)">
+            <div class="split-steps">
+              <button class="split-step-btn" id="ps0" onclick="setSplit(0)">0/100</button>
+              <button class="split-step-btn" id="ps25" onclick="setSplit(25)">25/75</button>
+              <button class="split-step-btn active" id="ps50" onclick="setSplit(50)">50/50</button>
+              <button class="split-step-btn" id="ps75" onclick="setSplit(75)">75/25</button>
+              <button class="split-step-btn" id="ps100" onclick="setSplit(100)">100/0</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PN SECTION -->
+        <div id="sectionPP">
+          <div class="sub-toggle">
+            <input type="radio" name="ppSub" id="ppBag" value="bag" checked onchange="togglePPSubMode()">
+            <label for="ppBag" id="lblPPBag">Мешки 3-в-1</label>
+            <input type="radio" name="ppSub" id="ppMod" value="mod" onchange="togglePPSubMode()">
+            <label for="ppMod" id="lblPPMod">Отдельные флаконы</label>
+          </div>
+
+          <div id="sectionPPBag">
+            <div class="field">
+              <label for="mixPP" id="lMixPP">Парентеральное питание (3-в-1)</label>
+              <select id="mixPP" onchange="renderResults()">
+                <optgroup label="B. Braun — Nutriflex Lipid">
+                  <option value="955|40|80|50|1250">Nutriflex Lipid peri 40/80 (1250 ml) — 955 kcal</option>
+                  <option value="1265|48|150|50|1250">Nutriflex Lipid plus 48/150 (1250 ml) — 1265 kcal</option>
+                  <option value="1900|72|225|75|1875">Nutriflex Lipid plus 48/150 (1875 ml) — 1900 kcal</option>
+                  <option value="740|35.9|90|25|625">Nutriflex Lipid special 70/180 (625 ml) — 740 kcal</option>
+                  <option value="1475|71.8|180|50|1250">Nutriflex Lipid special 70/180 (1250 ml) — 1475 kcal</option>
+                </optgroup>
+                <optgroup label="Fresenius Kabi — SmofKabiven">
+                  <option value="1100|50|125|38|986">SmofKabiven Central (986 ml) — 1100 kcal</option>
+                  <option value="1600|75|187|56|1477">SmofKabiven Central (1477 ml) — 1600 kcal</option>
+                  <option value="2200|100|250|75|1970">SmofKabiven Central (1970 ml) — 2200 kcal</option>
+                  <option value="800|38|85|34|1206">SmofKabiven Peripheral (1206 ml) — 800 kcal</option>
+                  <option value="1000|46|103|41|1448">SmofKabiven Peripheral (1448 ml) — 1000 kcal</option>
+                </optgroup>
+                <optgroup label="Fresenius Kabi — Kabiven">
+                  <option value="900|34|100|40|1026">Kabiven Central (1026 ml) — 900 kcal</option>
+                  <option value="1400|51|150|60|1540">Kabiven Central (1540 ml) — 1400 kcal</option>
+                  <option value="1900|68|200|80|2053">Kabiven Central (2053 ml) — 1900 kcal</option>
+                  <option value="1000|34|97|51|1440">Kabiven Peripheral (1440 ml) — 1000 kcal</option>
+                </optgroup>
+              </select>
+            </div>
+          </div>
+
+          <div id="sectionPPMod" style="display:none;">
+            <div class="mod-box">
+              <div class="mod-row">
+                <div class="field">
+                  <label for="modAAType" id="lModAA">Аминокислоты</label>
+                  <select id="modAAType" onchange="renderResults()">
+                    <option value="e15|150|600">Aminoplasmal E15 (150 g/L)</option>
+                    <option value="e10|100|400" selected>Aminoplasmal E10 (100 g/L)</option>
+                    <option value="e5|50|200">Aminoplasmal E5 (50 g/L)</option>
+                    <option value="hepa|100|400">Aminoplasmal Hepa 10%</option>
+                    <option value="av10|100|400">Aminoven 10% (100 g/L)</option>
+                    <option value="av15|150|600">Aminoven 15% (150 g/L)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="modAAVol" id="lModAAVol">мл</label>
+                  <input type="number" id="modAAVol" min="0" max="2000" step="50" value="1000" oninput="renderResults()">
+                </div>
+              </div>
+
+              <div class="mod-row">
+                <div class="field">
+                  <label for="modGlucType" id="lModGluc">Глюкоза (Декстроза)</label>
+                  <select id="modGlucType" onchange="renderResults()">
+                    <option value="50|200">Glucose 5% (50 g/L)</option>
+                    <option value="100|400">Glucose 10% (100 g/L)</option>
+                    <option value="200|800" selected>Glucose 20% (200 g/L)</option>
+                    <option value="400|1600">Glucose 40% (400 g/L)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="modGlucVol" id="lModGlucVol">мл</label>
+                  <input type="number" id="modGlucVol" min="0" max="3000" step="50" value="1000" oninput="renderResults()">
+                </div>
+              </div>
+
+              <div class="mod-row">
+                <div class="field">
+                  <label for="modLipType" id="lModLip">Жировая эмульсия</label>
+                  <select id="modLipType" onchange="renderResults()">
+                    <option value="200|1908" selected>Lipofundin MCT/LCT 20%</option>
+                    <option value="100|1022">Lipofundin MCT/LCT 10%</option>
+                    <option value="200|2000">SMOFlipid 20%</option>
+                    <option value="200|2000">Intralipid 20%</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="modLipVol" id="lModLipVol">мл</label>
+                  <input type="number" id="modLipVol" min="0" max="1500" step="50" value="250" oninput="renderResults()">
+                </div>
+              </div>
+
+              <button type="button" class="btn-autofill" id="btnAutoMod" onclick="autoFillModularPN()">Автоподбор объёмов под цель</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- EN SECTION -->
+        <div id="sectionEP" style="display:none; margin-top:12px;">
+          <div class="field">
+            <label for="mixEP" id="lMixEP">Смесь для энтерального питания</label>
+            <select id="mixEP" onchange="renderResults()">
+              <optgroup label="B. Braun — Nutricomp">
+                <option value="1.0|3.8|15|55|30|standard">Nutricomp Standard (1.0 kcal/ml)</option>
+                <option value="1.0|3.5|14|74|12|peptide">Nutricomp Peptide Liquid (1.0 kcal/ml)</option>
+                <option value="1.5|7.5|20|45|35|energy">Nutricomp Energy Fiber (1.5 kcal/ml)</option>
+                <option value="1.3|6.7|20|56|24|immune">Nutricomp Immun Liquid (1.3 kcal/ml)</option>
+                <option value="1.3|4.0|12|48|40|hepa">Nutricomp Hepa Liquid (1.3 kcal/ml)</option>
+                <option value="2.0|7.0|14|43|43|renal">Nutricomp Renal (2.0 kcal/ml)</option>
+              </optgroup>
+              <optgroup label="Nutrego">
+                <option value="1.5|8.5|23|45|32|energy">Nutrego Forte (1.5 kcal/ml, HP/HC)</option>
+                <option value="1.0|4.5|18|42|40|diab">Nutrego Dia (1.0 kcal/ml)</option>
+                <option value="1.6|4.0|10|45|45|renal">Nutrego Renal (1.6 kcal/ml)</option>
+              </optgroup>
+              <optgroup label="Fresenius Kabi — Fresubin">
+                <option value="1.0|3.8|15|55|30|standard">Fresubin Original (1.0 kcal/ml)</option>
+                <option value="1.5|5.6|15|50|35|energy">Fresubin Energy (1.5 kcal/ml)</option>
+                <option value="2.0|10.0|20|35|45|energy">Fresubin 2 kcal HP (2.0 kcal/ml)</option>
+                <option value="1.22|10.0|33|42|25|energy">Fresubin Intensive (1.22 kcal/ml, HP)</option>
+                <option value="1.3|4.0|12|55|33|hepa">Fresubin Hepa (1.3 kcal/ml)</option>
+                <option value="1.0|4.5|18|37|45|diab">Diben (1.0 kcal/ml, diabetic)</option>
+              </optgroup>
+              <optgroup label="Nutricia — Nutrison">
+                <option value="1.0|4.0|16|49|35|standard">Nutrison Standard (1.0 kcal/ml)</option>
+                <option value="1.5|6.0|16|49|35|energy">Nutrison Energy (1.5 kcal/ml)</option>
+                <option value="1.28|6.3|20|45|35|energy">Nutrison Protein Plus (1.28 kcal/ml)</option>
+                <option value="1.0|4.0|16|69|15|peptide">Nutrison Advanced Peptisorb (1.0 kcal/ml)</option>
+              </optgroup>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top: 12px; padding-top: 8px; border-top: 1px dashed var(--border);">
+          <div class="checkbox-row">
+            <input type="checkbox" id="subtractExtras" checked onchange="renderResults()">
+            <label for="subtractExtras" id="lblSubtractExtras">Вычитать пропофол и доп. аминокислоты из цели</label>
+          </div>
+        </div>
+
+        <div style="margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border);">
+          <div class="checkbox-row">
+            <input type="checkbox" id="usePropofol" onchange="togglePropofol(); renderResults()">
+            <label for="usePropofol" id="lblUsePropofol">Пропофол 1% (седация)</label>
+          </div>
+          <div id="propofolSection" style="display:none;">
+            <div class="form-grid">
+              <div class="field">
+                <label for="propofolRate" id="lPropofolRate">Скорость (мл/ч)</label>
+                <input type="number" id="propofolRate" min="0" max="50" step="0.5" value="10" oninput="syncPropofolPreset(this.value); updatePropofolInfo(); renderResults()">
+              </div>
+              <div class="field">
+                <label for="propofolPreset" id="lPropofolPreset">Пресеты</label>
+                <select id="propofolPreset" onchange="setPropofolRate(this.value); renderResults()">
+                  <option value="">—</option>
+                  <option value="5">5 ml/h</option>
+                  <option value="10" selected>10 ml/h</option>
+                  <option value="20">20 ml/h</option>
+                  <option value="30">30 ml/h</option>
+                  <option value="40">40 ml/h</option>
+                </select>
+              </div>
+            </div>
+            <div style="font-family:var(--mono); font-size:0.65rem; color:var(--text-sec); margin-top: 6px;" id="propofolInfo">—</div>
+            <div style="font-size:0.62rem; color:var(--text-dim); margin-top:2px;" id="propofolLimitNote">Липиды пропофола учитываются в общем лимите 1.5 г/кг/сут</div>
+          </div>
+        </div>
+
+        <div id="extraAminoWrap" style="margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border);">
+          <div class="checkbox-row">
+            <input type="checkbox" id="useAminoplasmal" onchange="toggleAminoplasmal(); renderResults()">
+            <label for="useAminoplasmal" id="lblUseAminoplasmal">Добавить аминокислотный модуль</label>
+          </div>
+          <div id="aminoplasmalSection" style="display:none;">
+            <div class="field" style="margin-bottom: 10px;">
+              <label for="aminoType" id="lAminoType">Выберите препарат</label>
+              <select id="aminoType" onchange="updateAminoInfo(); renderResults()">
+                <option value="e15|150|600">B. Braun Aminoplasmal E15 (150 g/L, 600 kcal/L)</option>
+                <option value="e10|100|400">B. Braun Aminoplasmal E10 (100 g/L, 400 kcal/L)</option>
+                <option value="e5|50|200">B. Braun Aminoplasmal E5 (50 g/L, 200 kcal/L)</option>
+                <option value="hepa|100|400">B. Braun Aminoplasmal Hepa 10% (100 g/L)</option>
+                <option value="aminoven|100|400">Fresenius Aminoven 10% (100 g/L, 400 kcal/L)</option>
+                <option value="aminoven15|150|600">Fresenius Aminoven 15% (150 g/L, 600 kcal/L)</option>
+              </select>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="aminoVolume" id="lAminoVolume">Объём (мл)</label>
+                <input type="number" id="aminoVolume" min="0" max="1500" step="50" value="500" oninput="syncAminoPreset(this.value); updateAminoInfo(); renderResults()">
+              </div>
+              <div class="field">
+                <label for="aminoPreset" id="lAminoPreset">Быстрый выбор</label>
+                <select id="aminoPreset" onchange="setAminoVolume(this.value); renderResults()">
+                  <option value="">—</option>
+                  <option value="250">250 ml</option>
+                  <option value="500" selected>500 ml</option>
+                  <option value="750">750 ml</option>
+                  <option value="1000">1000 ml</option>
+                </select>
+              </div>
+            </div>
+            <div style="font-family:var(--mono); font-size:0.65rem; color:var(--text-sec); margin-top: 6px;" id="aminoInfo">—</div>
+          </div>
+        </div>
+
+        <button class="btn-calc" id="btnCalc" onclick="renderResults()">РАССЧИТАТЬ</button>
+        <div class="action-bar">
+          <button class="btn-secondary btn-copy" onclick="copyForEMR()" id="btnCopy">Скопировать для ИБ</button>
+          <button class="btn-secondary" onclick="window.print()" id="btnPrint">Печать / PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="results-col">
+    <div class="panel">
+      <div class="panel-body">
+        <div class="placeholder-state" id="placeholderState">
+          <div style="font-size:2.4rem; opacity:0.3;">⚕</div>
+          <p id="phText">Заполните параметры пациента и нажмите «Рассчитать»</p>
+        </div>
+        <div id="resultsContent" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <div style="margin-bottom:6px;" id="footerMeta">v4.2 (RU / RO / EN) · ESPEN 2023 · ASPEN 2022</div>
+  <div id="footerText">IMSP IMU Chișinău — Secția Reanimare · Only for qualified healthcare professionals</div>
+</div>
+
+<script>
+'use strict';
+
+try {
+  if (window.Telegram && window.Telegram.WebApp) {
+    window.Telegram.WebApp.ready();
+    window.Telegram.WebApp.expand();
+  }
+} catch (e) {}
+
+function safeGetStorage(key) {
+  try { return localStorage.getItem(key); } catch (e) { return null; }
+}
+function safeSetStorage(key, val) {
+  try { localStorage.setItem(key, val); } catch (e) {}
+}
+
+const LANG = {
+  ru: {
+    modalTitle: 'Отказ от ответственности и условия использования',
+    modalP1: 'Данный сервис представляет собой исключительно информационно-справочный калькулятор, предназначенный для использования дипломированными медицинскими работниками (врачами анестезиологами-реаниматологами и профильными специалистами). Приложение не является медицинским изделием, не ставит диагнозов и не заменяет самостоятельное клиническое мышление, очный осмотр пациента и клинические протоколы.',
+    modalP2: 'Все расчеты носят ориентировочный характер. Перед назначением любой терапии врач обязан самостоятельно перепроверить введенные антропометрические и лабораторные данные, а также актуальные инструкции производителей препаратов (состав, осмолярность, противопоказания).',
+    modalP3: 'Сервис не собирает и не хранит персональные данные пациентов. Ввод фамилий, имен, идентификационных номеров и иных персональных данных категорически запрещен.',
+    modalP4: 'Нажимая кнопку «Принимаю», вы подтверждаете, что являетесь медицинским работником, принимаете на себя полную ответственность за любые клинические решения и освобождаете разработчиков от ответственности за любой прямой или косвенный ущерб.',
+    modalAcceptBtn: 'Принимаю',
+    hTitle: 'Нутритивная Поддержка ОРИТ',
+    hSub: 'Калькулятор нутритивной поддержки — Реанимация / ATI',
+    pPatient: 'Данные пациента',
+    pNutrMode: 'Режим питания',
+    lAge: 'Возраст (лет)',
+    lSex: 'Пол',
+    oMale: 'Мужской',
+    oFemale: 'Женский',
+    lHeight: 'Рост (см)',
+    lWeight: 'Масса тела (кг)',
+    lBMI: 'ИМТ / скорректированная масса',
+    lBMINormal: 'ИМТ {bmi} кг/м² (фактическая масса)',
+    lBMIAdjusted: 'ИМТ {bmi} кг/м² → AdjBW {adj} кг (IBW {ibw} кг)',
+    lAdjCalcNote: 'Расчёт по скорректированной массе: {weight} кг (ИМТ ≥30)',
+    lPhase: 'Фаза критического состояния',
+    oEarly: 'Ранняя острая (1–3 сут)',
+    oAcute: 'Острая (4–7 сут)',
+    oLate: 'Поздняя / Стабильная (>7 сут)',
+    lStress: 'Клиническая категория (ESPEN 2023)',
+    oSurg: 'Плановая хирургия',
+    oSepsis: 'Сепсис / пневмония',
+    oTrauma: 'Тяжёлая травма / политравма',
+    oBurns: 'Ожоги >40% поверхности тела',
+    oEcmo: 'ЭКМО',
+    lblCRRT: 'Заместительная почечная терапия (CRRT)',
+    lblPP: 'Парентер.',
+    lblEP: 'Энтеральн.',
+    lblCOMBO: 'Комбинир.',
+    lblPPBag: 'Мешки 3-в-1',
+    lblPPMod: 'Отдельные флаконы',
+    lModAA: 'Аминокислоты',
+    lModGluc: 'Глюкоза (Декстроза)',
+    lModLip: 'Жировая эмульсия',
+    lModAAVol: 'мл',
+    lModGlucVol: 'мл',
+    lModLipVol: 'мл',
+    btnAutoMod: 'Автоподбор объёмов под цель',
+    lblSplitTitle: 'Соотношение ЭП / ПП',
+    lMixPP: 'Парентеральное питание (3-в-1)',
+    lMixEP: 'Энтеральное питание',
+    lblSubtractExtras: 'Вычитать пропофол и доп. аминокислоты из цели',
+    lblUsePropofol: 'Пропофол 1% (седация)',
+    lPropofolRate: 'Скорость (мл/ч)',
+    lPropofolPreset: 'Пресеты',
+    propofolInfo: 'Калории: {kcal} ккал/сут | Липиды: {lip} г/сут',
+    propofolLimitNote: 'Липиды пропофола учитываются в общем лимите 1.5 г/кг/сут',
+    lblUseAminoplasmal: 'Добавить аминокислотный модуль',
+    lAminoType: 'Выберите препарат',
+    lAminoVolume: 'Объём (мл)',
+    lAminoPreset: 'Быстрый выбор',
+    btnCalc: 'РАССЧИТАТЬ',
+    btnCopy: 'Скопировать для ИБ',
+    btnPrint: 'Печать / PDF',
+    btnReset: '↺ Сброс',
+    phText: 'Заполните параметры пациента и нажмите «Рассчитать»',
+    copiedToast: 'Скопировано в буфер обмена',
+    rBEE: 'Базальный расход (BEE)',
+    rTEE: 'Суточная потребность (TEE)',
+    rNPE: 'Небелковая энергия',
+    secMixture: 'Расчёт питательной смеси',
+    secAlerts: 'Клинические предупреждения',
+    tNutrient: 'Нутриент',
+    tTarget: 'Целевое значение',
+    tAbsolute: 'Г/сутки',
+    methodWord: 'Метод',
+    methodEarly: 'Ранняя острая фаза: 20–25 ккал/кг/сут, белок 1.0–1.2 г/кг/сут (ESPEN 2023)',
+    methodAcute: 'Острая фаза: 25–27 ккал/кг/сут, белок 1.2–1.5 г/кг/сут (ESPEN 2023)',
+    methodLate: 'Поздняя фаза: 25–30 ккал/кг/сут, белок 1.3–2.0 г/кг/сут (ESPEN 2023)',
+    phaseEarly: 'РАННЯЯ ОСТРАЯ ФАЗА',
+    phaseAcute: 'ОСТРАЯ ФАЗА',
+    phaseLate: 'ПОЗДНЯЯ ФАЗА',
+    icNote: 'Предпочтительный метод: непрямая калориметрия. Формула используется как референс.',
+    warnPropofolHigh: 'Высокая доза пропофола (>30 мл/ч): мониторить КФК, триглицериды, КОС (риск PRIS).',
+    warnProtHigh: 'Белковая нагрузка превышает рекомендуемый ESPEN потолок для данной фазы.',
+    warnProtLow: 'Белок ниже целевого диапазона. Рассмотрите добавление модульного белка.',
+    warnVolHigh: 'Объём жидкости >3000 мл/сут — риск гиперволемии.',
+    warnUnderFed: 'Калорийность <60% от цели.',
+    warnGlucose: 'Скорость глюкозы (GIR) >5 мг/кг/мин — риск гипергликемии и стеатоза.',
+    warnLipidHigh: 'Липиды >1.5 г/кг/сут (превышение ESPEN).',
+    warnOsmol: 'Углеводы >200 г/сут — риск гиперосмолярности.',
+    warnCVC: 'Расчётная осмолярность ПП >900 мОсм/л — требуется центральный венозный доступ (ЦВК).',
+    warnImmuneAcute: 'Иммунная смесь в острой фазе сепсиса не рекомендуется (ESPEN 2023).',
+    warnAminoHepa: 'Аминоплазмаль ГЕПА предназначен только для пациентов с печёночной недостаточностью.',
+    warnPNEarly: 'Парентеральное питание в ранней острой фазе (1–3 сут) назначается только при невозможности ЭП или ЭП <60% цели.',
+    okOptimal: 'Нутритивный план соответствует целевым показателям ESPEN 2023.',
+    noteAccProt: 'Обеспечение белка:',
+    noteOf: 'от цели',
+    g: 'г', gkgday: 'г/кг/сут', kcal: 'ккал', mlh: 'мл/ч', mlday: 'мл/сут', kcalday: 'ккал/сут', day: 'сут',
+    mosm: 'мОсм/л', girUnit: 'мг/кг/мин',
+    stressLabels: { surgery: 'Плановая хирургия', sepsis: 'Сепсис', trauma: 'Тяжёлая травма', burns: 'Ожоги >40%', ecmo: 'ЭКМО' },
+    lblEPcomp: 'ЭНТЕРАЛЬНЫЙ КОМПОНЕНТ',
+    lblPPcomp: 'ПАРЕНТЕРАЛЬНЫЙ КОМПОНЕНТ',
+    lblPPModComp: 'МОДУЛЬНОЕ ПП (ОТДЕЛЬНЫЕ ФЛАКОНЫ)',
+    lblAminoComp: 'АМИНОКИСЛОТНЫЙ МОДУЛЬ',
+    lblPropofolComp: 'ПРОПОФОЛ',
+    lblTotal: 'ИТОГО',
+    lblCalories: 'Калории',
+    lblProtein: 'Белок',
+    lblGlucose: 'Глюкоза',
+    lblLipid: 'Липиды',
+    lblCarbs: 'Углеводы',
+    lblContainers: 'Контейнеров',
+    lblVolTotal: 'Объём',
+    lblOsmolEst: 'Осмолярность (ориент.)',
+    macroProtein: 'Белок',
+    macroCarbs: 'Углеводы',
+    macroFat: 'Жиры',
+    recTitle: 'Рекомендации по коррекции',
+    recInsulin: 'Начать/скорректировать инфузию инсулина, контроль гликемии каждые 2–4 ч (цель 6–10 ммоль/л).',
+    recFluidRestrict: 'Ограничить общую инфузию, перейти на концентрированные смеси (1.5–2.0 ккал/мл).',
+    recAminoBoost: 'Добавить модульный белок (Aminoplasmal E15 / Aminoven 15%).',
+    recMonitor: 'Мониторинг: гликемия, триглицериды, мочевина, электролиты (K, P, Mg).',
+    errInput: 'Проверьте корректность ввода (возраст 16–120, рост 100–250, вес 30–300).',
+    emrTitle: 'План нутритивной поддержки'
+  },
+  ro: {
+    modalTitle: 'Declinarea responsabilității și condițiile de utilizare',
+    modalP1: 'Acest serviciu reprezintă exclusiv un calculator informativ și de referință, destinat utilizării de către profesioniștii calificați din domeniul sănătății (medici anesteziologi-reanimatologi și specialiști de profil). Aplicația nu constituie un dispozitiv medical, nu stabilește diagnostice și nu substituie raționamentul clinic independent.',
+    modalP2: 'Toate calculele au caracter orientativ. Înainte de a prescrie orice terapie, medicul are obligația de a verifica independent datele introduse și rezumatele caracteristicilor produselor (compoziție actuală, osmolaritate, contraindicații).',
+    modalP3: 'Serviciul nu colectează și nu stochează date cu caracter personal ale pacienților. Introducerea numelor, IDNP sau a altor date de identificare este strict interzisă.',
+    modalP4: 'Prin apăsarea butonului „Accept”, confirmați că aveți calitatea de cadru medical, vă asumați întreaga responsabilitate pentru deciziile clinice și exonerați dezvoltatorii de orice răspundere.',
+    modalAcceptBtn: 'Accept',
+    hTitle: 'Suport Nutrițional ATI',
+    hSub: 'Calculator nutriție clinică — Reanimare / ATI',
+    pPatient: 'Date pacient',
+    pNutrMode: 'Mod de nutriție',
+    lAge: 'Vârstă (ani)',
+    lSex: 'Sex',
+    oMale: 'Masculin',
+    oFemale: 'Feminin',
+    lHeight: 'Înălțime (cm)',
+    lWeight: 'Greutate (kg)',
+    lBMI: 'IMC / greutate ajustată',
+    lBMINormal: 'IMC {bmi} kg/m² (greutate actuală)',
+    lBMIAdjusted: 'IMC {bmi} kg/m² → AdjBW {adj} kg (IBW {ibw} kg)',
+    lAdjCalcNote: 'Calcul cu greutate ajustată: {weight} kg (IMC ≥30)',
+    lPhase: 'Faza stării critice',
+    oEarly: 'Acută precoce (1–3 zile)',
+    oAcute: 'Acută (4–7 zile)',
+    oLate: 'Tardivă / Stabilă (>7 zile)',
+    lStress: 'Categorie clinică (ESPEN 2023)',
+    oSurg: 'Chirurgie electivă',
+    oSepsis: 'Sepsis / pneumonie',
+    oTrauma: 'Traumă severă / politraumă',
+    oBurns: 'Arsuri >40% suprafață corporală',
+    oEcmo: 'ECMO',
+    lblCRRT: 'Terapie de substituție renală (CRRT)',
+    lblPP: 'Parenteral',
+    lblEP: 'Enteral',
+    lblCOMBO: 'Combinat',
+    lblPPBag: 'Pungi 3-în-1',
+    lblPPMod: 'Flacoane separate',
+    lModAA: 'Aminoacizi',
+    lModGluc: 'Glucoză (Dextroză)',
+    lModLip: 'Emulsie lipidică',
+    lModAAVol: 'ml',
+    lModGlucVol: 'ml',
+    lModLipVol: 'ml',
+    btnAutoMod: 'Autocalculare volume după țintă',
+    lblSplitTitle: 'Raport EN / PN',
+    lMixPP: 'Nutriție parenterală (3-în-1)',
+    lMixEP: 'Nutriție enterală',
+    lblSubtractExtras: 'Scade propofol și AA adiționali din țintă',
+    lblUsePropofol: 'Propofol 1% (sedare)',
+    lPropofolRate: 'Viteză (ml/h)',
+    lPropofolPreset: 'Presetări',
+    propofolInfo: 'Calorii: {kcal} kcal/zi | Lipide: {lip} g/zi',
+    propofolLimitNote: 'Lipidele din propofol sunt incluse în limita de 1.5 g/kg/zi',
+    lblUseAminoplasmal: 'Adăugare modul de aminoacizi',
+    lAminoType: 'Selectați preparatul',
+    lAminoVolume: 'Volum (ml)',
+    lAminoPreset: 'Selectare rapidă',
+    btnCalc: 'CALCULEAZĂ',
+    btnCopy: 'Copiază pentru FO',
+    btnPrint: 'Imprimare / PDF',
+    btnReset: '↺ Resetare',
+    phText: 'Completați parametrii pacientului și apăsați «Calculează»',
+    copiedToast: 'Copiat în clipboard',
+    rBEE: 'Cheltuială bazală (BEE)',
+    rTEE: 'Necesar zilnic (TEE)',
+    rNPE: 'Energie nonproteică',
+    secMixture: 'Calcul amestec nutritiv',
+    secAlerts: 'Avertizări clinice',
+    tNutrient: 'Nutrient',
+    tTarget: 'Valoare țintă',
+    tAbsolute: 'G/zi',
+    methodWord: 'Metodă',
+    methodEarly: 'Faza acută precoce: 20–25 kcal/kg/zi, proteine 1.0–1.2 g/kg/zi (ESPEN 2023)',
+    methodAcute: 'Faza acută: 25–27 kcal/kg/zi, proteine 1.2–1.5 g/kg/zi (ESPEN 2023)',
+    methodLate: 'Faza tardivă: 25–30 kcal/kg/zi, proteine 1.3–2.0 g/kg/zi (ESPEN 2023)',
+    phaseEarly: 'FAZA ACUTĂ PRECOCE',
+    phaseAcute: 'FAZA ACUTĂ',
+    phaseLate: 'FAZA TARDIVĂ',
+    icNote: 'Metoda preferată: calorimetrie indirectă. Formula este utilizată ca referință.',
+    warnPropofolHigh: 'Doză mare de propofol (>30 ml/h): monitorizați CK, trigliceride, EAB (risc PRIS).',
+    warnProtHigh: 'Aportul proteic depășește limita ESPEN pentru această fază.',
+    warnProtLow: 'Proteine sub intervalul țintă. Adăugați modul proteic.',
+    warnVolHigh: 'Volum lichidian >3000 ml/zi — risc hipervolemie.',
+    warnUnderFed: 'Calorii <60% din țintă.',
+    warnGlucose: 'Viteză glucoză (GIR) >5 mg/kg/min — risc hiperglicemie.',
+    warnLipidHigh: 'Lipide >1.5 g/kg/zi (depășire ESPEN).',
+    warnOsmol: 'Carbohidrați >200 g/zi — risc hiperosmolaritate.',
+    warnCVC: 'Osmolaritate estimată NP >900 mOsm/L — necesită acces venos central (CVC).',
+    warnImmuneAcute: 'Amestecul imun în faza acută a sepsisului nu este recomandat (ESPEN 2023).',
+    warnAminoHepa: 'Aminoplasmal HEPA este indicat doar în insuficiența hepatică.',
+    warnPNEarly: 'NP în faza acută precoce (1–3 zile) se administrează doar dacă EN este imposibilă sau <60% din țintă.',
+    okOptimal: 'Planul nutrițional corespunde obiectivelor ESPEN 2023.',
+    noteAccProt: 'Proteine asigurate:',
+    noteOf: 'din țintă',
+    g: 'g', gkgday: 'g/kg/zi', kcal: 'kcal', mlh: 'ml/h', mlday: 'ml/zi', kcalday: 'kcal/zi', day: 'zi',
+    mosm: 'mOsm/L', girUnit: 'mg/kg/min',
+    stressLabels: { surgery: 'Chirurgie electivă', sepsis: 'Sepsis', trauma: 'Traumă severă', burns: 'Arsuri >40%', ecmo: 'ECMO' },
+    lblEPcomp: 'COMPONENTĂ ENTERALĂ',
+    lblPPcomp: 'COMPONENTĂ PARENTERALĂ',
+    lblPPModComp: 'NP MODULARĂ (FLACOANE SEPARATE)',
+    lblAminoComp: 'MODUL DE AMINOACIZI',
+    lblPropofolComp: 'PROPOFOL',
+    lblTotal: 'TOTAL',
+    lblCalories: 'Calorii',
+    lblProtein: 'Proteine',
+    lblGlucose: 'Glucoză',
+    lblLipid: 'Lipide',
+    lblCarbs: 'Carbohidrați',
+    lblContainers: 'Recipiente',
+    lblVolTotal: 'Volum',
+    lblOsmolEst: 'Osmolaritate (est.)',
+    macroProtein: 'Proteine',
+    macroCarbs: 'Carbohidrați',
+    macroFat: 'Lipide',
+    recTitle: 'Recomandări de corecție',
+    recInsulin: 'Inițiați/ajustați insulina i.v., glicemie la 2–4 h (țintă 6–10 mmol/L).',
+    recFluidRestrict: 'Restricționați volumul, utilizați formule concentrate (1.5–2.0 kcal/ml).',
+    recAminoBoost: 'Adăugați modul proteic (Aminoplasmal E15 / Aminoven 15%).',
+    recMonitor: 'Monitorizare: glicemie, trigliceride, uree, electroliți (K, P, Mg).',
+    errInput: 'Verificați datele introduse (vârsta 16–120, înălțime 100–250, greutate 30–300).',
+    emrTitle: 'Plan de suport nutrițional'
+  },
+  en: {
+    modalTitle: 'Disclaimer and Terms of Use',
+    modalP1: 'This service is strictly an informational and reference calculator intended solely for qualified healthcare professionals (anesthesiologists, intensivists, and relevant specialists). This app is not a medical device, does not diagnose conditions, and does not replace independent clinical judgment.',
+    modalP2: 'All calculations are for reference only. Before prescribing any therapy, the clinician must independently verify all entered data and official product prescribing information (composition, osmolarity, contraindications).',
+    modalP3: 'This service does not collect or store any patient-identifiable data. Entering names, ID numbers, or protected health information is strictly prohibited.',
+    modalP4: 'By clicking "I agree", you confirm that you are a licensed healthcare professional, assume full responsibility for clinical decisions, and hold the developers harmless from any direct or indirect liability.',
+    modalAcceptBtn: 'I agree',
+    hTitle: 'ICU Nutrition Support',
+    hSub: 'Clinical Nutrition Calculator — Intensive Care',
+    pPatient: 'Patient Data',
+    pNutrMode: 'Nutrition Mode',
+    lAge: 'Age (years)',
+    lSex: 'Sex',
+    oMale: 'Male',
+    oFemale: 'Female',
+    lHeight: 'Height (cm)',
+    lWeight: 'Weight (kg)',
+    lBMI: 'BMI / Adjusted Body Weight',
+    lBMINormal: 'BMI {bmi} kg/m² (actual weight)',
+    lBMIAdjusted: 'BMI {bmi} kg/m² → AdjBW {adj} kg (IBW {ibw} kg)',
+    lAdjCalcNote: 'Calculated using adjusted weight: {weight} kg (BMI ≥30)',
+    lPhase: 'Phase of Critical Illness',
+    oEarly: 'Early Acute (Days 1–3)',
+    oAcute: 'Acute (Days 4–7)',
+    oLate: 'Late / Stable (>Day 7)',
+    lStress: 'Clinical Category (ESPEN 2023)',
+    oSurg: 'Elective Surgery',
+    oSepsis: 'Sepsis / Pneumonia',
+    oTrauma: 'Major Trauma / Polytrauma',
+    oBurns: 'Burns >40% TBSA',
+    oEcmo: 'ECMO',
+    lblCRRT: 'Renal Replacement Therapy (CRRT)',
+    lblPP: 'Parenteral',
+    lblEP: 'Enteral',
+    lblCOMBO: 'Combined',
+    lblPPBag: '3-in-1 Bags',
+    lblPPMod: 'Separate Bottles',
+    lModAA: 'Amino Acids',
+    lModGluc: 'Glucose (Dextrose)',
+    lModLip: 'Lipid Emulsion',
+    lModAAVol: 'ml',
+    lModGlucVol: 'ml',
+    lModLipVol: 'ml',
+    btnAutoMod: 'Auto-fill volumes to target',
+    lblSplitTitle: 'EN / PN Ratio',
+    lMixPP: 'Parenteral Nutrition (3-in-1)',
+    lMixEP: 'Enteral Nutrition Formula',
+    lblSubtractExtras: 'Subtract propofol & extra AA from target',
+    lblUsePropofol: 'Propofol 1% (sedation)',
+    lPropofolRate: 'Rate (ml/h)',
+    lPropofolPreset: 'Presets',
+    propofolInfo: 'Calories: {kcal} kcal/day | Lipids: {lip} g/day',
+    propofolLimitNote: 'Propofol lipids count toward the 1.5 g/kg/day limit',
+    lblUseAminoplasmal: 'Add modular amino acids',
+    lAminoType: 'Select product',
+    lAminoVolume: 'Volume (ml)',
+    lAminoPreset: 'Quick select',
+    btnCalc: 'CALCULATE',
+    btnCopy: 'Copy for EMR',
+    btnPrint: 'Print / PDF',
+    btnReset: '↺ Reset',
+    phText: 'Enter patient parameters and click "Calculate"',
+    copiedToast: 'Copied to clipboard',
+    rBEE: 'Basal Expenditure (BEE)',
+    rTEE: 'Daily Target (TEE)',
+    rNPE: 'Non-Protein Energy',
+    secMixture: 'Formula Calculation',
+    secAlerts: 'Clinical Warnings',
+    tNutrient: 'Nutrient',
+    tTarget: 'Target Range',
+    tAbsolute: 'g/day',
+    methodWord: 'Method',
+    methodEarly: 'Early acute phase: 20–25 kcal/kg/day, protein 1.0–1.2 g/kg/day (ESPEN 2023)',
+    methodAcute: 'Acute phase: 25–27 kcal/kg/day, protein 1.2–1.5 g/kg/day (ESPEN 2023)',
+    methodLate: 'Late phase: 25–30 kcal/kg/day, protein 1.3–2.0 g/kg/day (ESPEN 2023)',
+    phaseEarly: 'EARLY ACUTE PHASE',
+    phaseAcute: 'ACUTE PHASE',
+    phaseLate: 'LATE PHASE',
+    icNote: 'Preferred method: indirect calorimetry. Predictive formula used as reference only.',
+    warnPropofolHigh: 'High propofol dose (>30 ml/h): monitor CK, triglycerides, acid-base status (PRIS risk).',
+    warnProtHigh: 'Protein intake exceeds ESPEN ceiling for this phase.',
+    warnProtLow: 'Protein below target range. Consider adding modular protein.',
+    warnVolHigh: 'Total fluid volume >3000 ml/day — hypervolemia risk.',
+    warnUnderFed: 'Total calories <60% of target.',
+    warnGlucose: 'Glucose infusion rate (GIR) >5 mg/kg/min — hyperglycemia risk.',
+    warnLipidHigh: 'Total lipids >1.5 g/kg/day (exceeds ESPEN limit).',
+    warnOsmol: 'Carbohydrates >200 g/day — hyperosmolarity risk.',
+    warnCVC: 'Estimated PN osmolarity >900 mOsm/L — central venous access (CVC) required.',
+    warnImmuneAcute: 'Immune-modulating formula not recommended in acute sepsis (ESPEN 2023).',
+    warnAminoHepa: 'Aminoplasmal HEPA is indicated only for hepatic failure.',
+    warnPNEarly: 'PN in early acute phase (days 1–3) only if EN is impossible or <60% of target.',
+    okOptimal: 'Nutrition plan meets ESPEN 2023 targets.',
+    noteAccProt: 'Protein coverage:',
+    noteOf: 'of target',
+    g: 'g', gkgday: 'g/kg/day', kcal: 'kcal', mlh: 'ml/h', mlday: 'ml/day', kcalday: 'kcal/day', day: 'day',
+    mosm: 'mOsm/L', girUnit: 'mg/kg/min',
+    stressLabels: { surgery: 'Elective surgery', sepsis: 'Sepsis', trauma: 'Major trauma', burns: 'Burns >40%', ecmo: 'ECMO' },
+    lblEPcomp: 'ENTERAL COMPONENT',
+    lblPPcomp: 'PARENTERAL COMPONENT',
+    lblPPModComp: 'MODULAR PN (SEPARATE BOTTLES)',
+    lblAminoComp: 'AMINO ACID MODULE',
+    lblPropofolComp: 'PROPOFOL',
+    lblTotal: 'TOTAL',
+    lblCalories: 'Calories',
+    lblProtein: 'Protein',
+    lblGlucose: 'Glucose',
+    lblLipid: 'Lipids',
+    lblCarbs: 'Carbs',
+    lblContainers: 'Bags/units',
+    lblVolTotal: 'Volume',
+    lblOsmolEst: 'Est. osmolarity',
+    macroProtein: 'Protein',
+    macroCarbs: 'Carbohydrates',
+    macroFat: 'Lipids',
+    recTitle: 'Clinical Adjustments',
+    recInsulin: 'Start/adjust IV insulin infusion, check glucose q2–4h (target 6–10 mmol/L).',
+    recFluidRestrict: 'Restrict fluid volume, switch to concentrated formulas (1.5–2.0 kcal/ml).',
+    recAminoBoost: 'Add modular amino acids (Aminoplasmal E15 / Aminoven 15%).',
+    recMonitor: 'Monitor: glucose, triglycerides, urea, electrolytes (K, P, Mg).',
+    errInput: 'Check inputs (age 16–120, height 100–250, weight 30–300).',
+    emrTitle: 'Nutrition Support Plan'
+  }
+};
+
+let currentLang = 'ru';
+let lastEmrText = '';
+
+function setLang(lang) {
+  currentLang = lang;
+  const L = LANG[lang];
+  Object.keys(L).forEach(id => {
+    if (typeof L[id] === 'string') {
+      const el = document.getElementById(id);
+      if (el) {
+        if (el.tagName === 'OPTION') el.text = L[id];
+        else el.textContent = L[id];
+      }
+    }
+  });
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  const lbl = document.querySelector(`label[for="l${lang}"]`);
+  if (lbl) lbl.classList.add('active');
+  document.getElementById(`l${lang}`).checked = true;
+  updateAminoInfo();
+  updatePropofolInfo();
+  updateBMIDisplay();
+  if (document.getElementById('resultsContent').style.display !== 'none') renderResults();
+}
+
+function showDisclaimerModal() { document.getElementById('disclaimerModal').style.display = 'flex'; }
+function acceptDisclaimer() {
+  safeSetStorage('nutri_calc_disclaimer_v4', 'accepted');
+  document.getElementById('disclaimerModal').style.display = 'none';
+}
+
+function calcIBW(sex, heightCm) {
+  return sex === 'm' ? 50 + 0.91 * (heightCm - 152.4) : 45.5 + 0.91 * (heightCm - 152.4);
+}
+function getEffectiveWeight(sex, weight, height) {
+  const bmi = weight / ((height / 100) ** 2);
+  if (bmi >= 30) {
+    const ibw = calcIBW(sex, height);
+    return { weight: ibw + 0.25 * (weight - ibw), isAdjusted: true, bmi, ibw };
+  }
+  return { weight, isAdjusted: false, bmi };
+}
+function updateBMIDisplay() {
+  const sex = document.getElementById('sex').value;
+  const height = parseFloat(document.getElementById('height').value) || 175;
+  const weight = parseFloat(document.getElementById('weight').value) || 80;
+  const { weight: effWeight, isAdjusted, bmi, ibw } = getEffectiveWeight(sex, weight, height);
+  const L = LANG[currentLang];
+  document.getElementById('bmiDisplay').textContent = isAdjusted
+    ? L.lBMIAdjusted.replace('{bmi}', bmi.toFixed(1)).replace('{adj}', effWeight.toFixed(1)).replace('{ibw}', ibw.toFixed(1))
+    : L.lBMINormal.replace('{bmi}', bmi.toFixed(1));
+}
+
+function toggleMode() {
+  const mode = document.querySelector('input[name="mode"]:checked').value;
+  document.getElementById('sectionPP').style.display = (mode === 'pp' || mode === 'combo') ? 'block' : 'none';
+  document.getElementById('sectionEP').style.display = (mode === 'ep' || mode === 'combo') ? 'block' : 'none';
+  document.getElementById('sectionCOMBO').style.display = mode === 'combo' ? 'block' : 'none';
+  renderResults();
+}
+function togglePPSubMode() {
+  const sub = document.querySelector('input[name="ppSub"]:checked').value;
+  document.getElementById('sectionPPBag').style.display = sub === 'bag' ? 'block' : 'none';
+  document.getElementById('sectionPPMod').style.display = sub === 'mod' ? 'block' : 'none';
+  if (sub === 'mod') autoFillModularPN();
+  else renderResults();
+}
+function togglePropofol() {
+  document.getElementById('propofolSection').style.display = document.getElementById('usePropofol').checked ? 'block' : 'none';
+  updatePropofolInfo();
+}
+function toggleAminoplasmal() {
+  document.getElementById('aminoplasmalSection').style.display = document.getElementById('useAminoplasmal').checked ? 'block' : 'none';
+  updateAminoInfo();
+}
+function setPropofolRate(val) {
+  if (!val) return;
+  document.getElementById('propofolRate').value = val;
+  updatePropofolInfo();
+}
+function syncPropofolPreset(val) {
+  const sel = document.getElementById('propofolPreset');
+  const exists = [...sel.options].some(o => o.value === String(val));
+  sel.value = exists ? String(val) : '';
+}
+function setAminoVolume(val) {
+  if (!val) return;
+  document.getElementById('aminoVolume').value = val;
+  updateAminoInfo();
+}
+function syncAminoPreset(val) {
+  const sel = document.getElementById('aminoPreset');
+  const exists = [...sel.options].some(o => o.value === String(val));
+  sel.value = exists ? String(val) : '';
+}
+function updateAminoInfo() {
+  const vol = parseFloat(document.getElementById('aminoVolume').value) || 0;
+  const type = document.getElementById('aminoType').value.split('|');
+  const prot = (vol / 1000 * (parseFloat(type[1]) || 0)).toFixed(1);
+  const kcal = Math.round(vol / 1000 * (parseFloat(type[2]) || 0));
+  const L = LANG[currentLang];
+  document.getElementById('aminoInfo').textContent = `${L.lblProtein}: ${prot} ${L.g} | ${L.lblCalories}: ${kcal} ${L.kcal}`;
+}
+function updatePropofolInfo() {
+  const rate = parseFloat(document.getElementById('propofolRate').value) || 0;
+  const kcal = Math.round(rate * 24 * 1.1);
+  const lip = (rate * 24 * 0.1).toFixed(1);
+  const L = LANG[currentLang];
+  document.getElementById('propofolInfo').textContent = L.propofolInfo.replace('{kcal}', kcal).replace('{lip}', lip);
+}
+
+function getEpPct() { return parseInt(document.getElementById('splitSlider').value, 10); }
+function onSplitChange(val) {
+  let ep = Math.min(100, Math.max(0, Math.round(val / 5) * 5));
+  let pp = 100 - ep;
+  document.getElementById('splitSlider').value = ep;
+  document.getElementById('epPctDisplay').textContent = ep + '%';
+  document.getElementById('ppPctDisplay').textContent = pp + '%';
+  document.getElementById('splitBarEP').style.width = ep + '%';
+  document.getElementById('splitBarPP').style.width = pp + '%';
+  document.getElementById('splitBarEP').textContent = ep >= 18 ? ep + '%' : '';
+  document.getElementById('splitBarPP').textContent = pp >= 18 ? pp + '%' : '';
+  document.querySelectorAll('.split-step-btn').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById('ps' + ep);
+  if (btn) btn.classList.add('active');
+  renderResults();
+}
+function setSplit(v) { onSplitChange(v); }
+function handleBarClick(e) {
+  const rect = e.currentTarget.getBoundingClientRect();
+  onSplitChange(((e.clientX - rect.left) / rect.width) * 100);
+}
+
+function parseMixPP(val) {
+  const p = val.split('|').map(Number);
+  return { totalKcal: p[0], prot: p[1], gluc: p[2], lip: p[3], volUnit: p[4] };
+}
+function parseMixEP(val) {
+  const p = val.split('|');
+  return { kcalPerMl: +p[0], protPer100: +p[1], protPct: +p[2], carbPct: +p[3], lipidPct: +p[4], type: p[5] };
+}
+function parseAmino(val) {
+  const p = val.split('|');
+  return { type: p[0], protPerL: +p[1], kcalPerL: +p[2] };
+}
+
+function calcBEE(sex, w, h, age) {
+  return sex === 'm' ? 66.473 + 13.7516*w + 5.0033*h - 6.755*age : 655.0955 + 9.5634*w + 1.8496*h - 4.6756*age;
+}
+function calcTEE(phase, stressCategory, weight, crrtMode) {
+  let kcalMin, kcalMax, protMin, protMax;
+  if (phase === 'early') { kcalMin = 20; kcalMax = 25; protMin = 1.0; protMax = 1.2; }
+  else if (phase === 'acute') { kcalMin = 25; kcalMax = 27; protMin = 1.2; protMax = 1.5; }
+  else { kcalMin = 25; kcalMax = 30; protMin = 1.3; protMax = 2.0; }
+  if (stressCategory === 'burns') { kcalMax = Math.min(35, kcalMax + 5); protMax = Math.min(2.5, protMax + 0.5); }
+  else if (stressCategory === 'ecmo') { kcalMax = Math.min(25, kcalMax); protMax = Math.min(1.5, protMax); }
+  else if (stressCategory === 'trauma') { protMax = Math.min(2.2, protMax + 0.2); }
+  if (crrtMode) { protMin = Math.max(protMin, 1.8); protMax = Math.min(2.5, Math.max(protMax, 2.0)); }
+  return { teeMin: Math.round(kcalMin * weight), teeMax: Math.round(kcalMax * weight), protMin, protMax };
+}
+
+function autoFillModularPN() {
+  const sex = document.getElementById('sex').value;
+  const height = +document.getElementById('height').value || 175;
+  const actualWeight = +document.getElementById('weight').value || 80;
+  const phase = document.getElementById('phase').value;
+  const stressCategory = document.getElementById('stress').value;
+  const crrtMode = document.getElementById('crrtMode').checked;
+  const { weight } = getEffectiveWeight(sex, actualWeight, height);
+
+  const tee = calcTEE(phase, stressCategory, weight, crrtMode);
+  const teeAvg = (tee.teeMin + tee.teeMax) / 2;
+  const protTarget = ((tee.protMin + tee.protMax) / 2) * weight;
+
+  const mode = document.querySelector('input[name="mode"]:checked').value;
+  const ppFrac = mode === 'combo' ? (100 - getEpPct()) / 100 : (mode === 'pp' ? 1 : 0);
+
+  let propKcal = 0, propLip = 0;
+  if (document.getElementById('usePropofol').checked && document.getElementById('subtractExtras').checked) {
+    const rate = parseFloat(document.getElementById('propofolRate').value) || 0;
+    propKcal = rate * 24 * 1.1;
+    propLip = rate * 24 * 0.1;
+  }
+
+  const targetKcalPP = Math.max(0, (teeAvg - propKcal) * ppFrac);
+  const targetProtPP = protTarget * ppFrac;
+
+  const aa = parseAmino(document.getElementById('modAAType').value);
+  const aaVol = Math.round((targetProtPP / aa.protPerL * 1000) / 50) * 50;
+  const aaKcal = (aaVol / 1000) * aa.kcalPerL;
+
+  const npeRem = Math.max(0, targetKcalPP - aaKcal);
+  const glucKcalTarget = npeRem * 0.6;
+  const lipKcalTarget = Math.max(0, npeRem * 0.4 - propLip * 9);
+
+  const glucParts = document.getElementById('modGlucType').value.split('|').map(Number);
+  const lipParts = document.getElementById('modLipType').value.split('|').map(Number);
+
+  const glucVol = Math.round((glucKcalTarget / glucParts[1] * 1000) / 50) * 50;
+  const lipVol = Math.round((lipKcalTarget / lipParts[1] * 1000) / 50) * 50;
+
+  document.getElementById('modAAVol').value = Math.max(0, aaVol);
+  document.getElementById('modGlucVol').value = Math.max(0, glucVol);
+  document.getElementById('modLipVol').value = Math.max(0, lipVol);
+  renderResults();
+}
+
+function renderResults() {
+  const L = LANG[currentLang];
+  const age = +document.getElementById('age').value;
+  const sex = document.getElementById('sex').value;
+  const height = +document.getElementById('height').value;
+  const actualWeight = +document.getElementById('weight').value;
+  const phase = document.getElementById('phase').value;
+  const stressCategory = document.getElementById('stress').value;
+  const crrtMode = document.getElementById('crrtMode').checked;
+  const subtractExtras = document.getElementById('subtractExtras').checked;
+
+  if (age < 16 || age > 120 || height < 100 || height > 250 || actualWeight < 30 || actualWeight > 300) {
+    document.getElementById('placeholderState').style.display = 'none';
+    document.getElementById('resultsContent').style.display = 'block';
+    document.getElementById('resultsContent').innerHTML = `<div class="alert-box alert-danger">${L.errInput}</div>`;
+    return;
+  }
+
+  const { weight, isAdjusted } = getEffectiveWeight(sex, actualWeight, height);
+  updateBMIDisplay();
+
+  const bee = Math.round(calcBEE(sex, actualWeight, height, age));
+  const tee = calcTEE(phase, stressCategory, weight, crrtMode);
+  const teeAvg = Math.round((tee.teeMin + tee.teeMax) / 2);
+  const protMinG = +(tee.protMin * weight).toFixed(1);
+  const protMaxG = +(tee.protMax * weight).toFixed(1);
+  const avgProt = (protMinG + protMaxG) / 2;
+  const npe = Math.max(0, Math.round(teeAvg - avgProt * 4));
+
+  const mode = document.querySelector('input[name="mode"]:checked').value;
+  const ppSub = document.querySelector('input[name="ppSub"]:checked').value;
+  const epFrac = mode === 'combo' ? getEpPct() / 100 : (mode === 'pp' ? 0 : 1);
+  const ppFrac = 1 - epFrac;
+
+  let totalProt = 0, totalKcal = 0, totalVol = 0, totalLip = 0, totalGlucPP = 0, totalCarb = 0;
+  let extraKcal = 0;
+  let ppData = null, ppModData = null, epData = null, aminoData = null, propofolData = null;
+  const warnings = [], recommendations = [];
+
+  if (document.getElementById('usePropofol').checked) {
+    const rate = parseFloat(document.getElementById('propofolRate').value) || 0;
+    const kcal = Math.round(rate * 24 * 1.1);
+    const lip = +(rate * 24 * 0.1).toFixed(1);
+    propofolData = { rate, kcal, lip };
+    totalKcal += kcal;
+    totalLip += lip;
+    extraKcal += kcal;
+    if (rate > 30) warnings.push(L.warnPropofolHigh);
+  }
+
+  if (document.getElementById('useAminoplasmal').checked) {
+    const vol = +document.getElementById('aminoVolume').value || 0;
+    const amino = parseAmino(document.getElementById('aminoType').value);
+    const prot = +(vol / 1000 * amino.protPerL).toFixed(1);
+    const kcal = Math.round(vol / 1000 * amino.kcalPerL);
+    const label = document.getElementById('aminoType').selectedOptions[0].text.split('(')[0].trim();
+    aminoData = { label, type: amino.type, vol, prot, kcal };
+    totalProt += prot;
+    totalKcal += kcal;
+    totalVol += vol;
+    extraKcal += kcal;
+    if (amino.type === 'hepa') warnings.push(L.warnAminoHepa);
+  }
+
+  const remainingTee = subtractExtras ? Math.max(0, teeAvg - extraKcal) : teeAvg;
+
+  if (ppFrac > 0) {
+    if (ppSub === 'bag') {
+      const teePP = Math.round(remainingTee * ppFrac);
+      const mix = parseMixPP(document.getElementById('mixPP').value);
+      const ratio = teePP / mix.totalKcal;
+      const vol = Math.round(ratio * mix.volUnit);
+      const kcal = Math.round(ratio * mix.totalKcal);
+      const prot = +(ratio * mix.prot).toFixed(1);
+      const gluc = +(ratio * mix.gluc).toFixed(1);
+      const lip = +(ratio * mix.lip).toFixed(1);
+      const gir = weight > 0 ? +(gluc * 1000 / 24 / 60 / weight).toFixed(2) : 0;
+      ppData = {
+        label: document.getElementById('mixPP').selectedOptions[0].text.split('(')[0].trim(),
+        vol, kcal, prot, gluc, lip, gir, rate: +(vol / 24).toFixed(1), containers: +ratio.toFixed(2)
+      };
+      totalProt += prot; totalKcal += kcal; totalVol += vol; totalLip += lip; totalGlucPP += gluc; totalCarb += gluc;
+      if (gir > 5) warnings.push(L.warnGlucose);
+    } else {
+      const aa = parseAmino(document.getElementById('modAAType').value);
+      const aaVol = +document.getElementById('modAAVol').value || 0;
+      const aaProt = +(aaVol / 1000 * aa.protPerL).toFixed(1);
+      const aaKcal = Math.round(aaVol / 1000 * aa.kcalPerL);
+      const aaLabel = document.getElementById('modAAType').selectedOptions[0].text.split('(')[0].trim();
+
+      const gParts = document.getElementById('modGlucType').value.split('|').map(Number);
+      const gVol = +document.getElementById('modGlucVol').value || 0;
+      const gGrams = +(gVol / 1000 * gParts[0]).toFixed(1);
+      const gKcal = Math.round(gVol / 1000 * gParts[1]);
+      const gLabel = document.getElementById('modGlucType').selectedOptions[0].text.split('(')[0].trim();
+
+      const lParts = document.getElementById('modLipType').value.split('|').map(Number);
+      const lVol = +document.getElementById('modLipVol').value || 0;
+      const lGrams = +(lVol / 1000 * lParts[0]).toFixed(1);
+      const lKcal = Math.round(lVol / 1000 * lParts[1]);
+      const lLabel = document.getElementById('modLipType').selectedOptions[0].text.trim();
+
+      const modVol = aaVol + gVol + lVol;
+      const modKcal = aaKcal + gKcal + lKcal;
+      const gir = weight > 0 ? +(gGrams * 1000 / 24 / 60 / weight).toFixed(2) : 0;
+      const estOsmol = modVol > 0 ? Math.round((aaProt * 10 + gGrams * 5.5 + lGrams * 1.5) / (modVol / 1000)) : 0;
+
+      ppModData = {
+        aaLabel, aaVol, aaProt, aaKcal,
+        gLabel, gVol, gGrams, gKcal,
+        lLabel, lVol, lGrams, lKcal,
+        vol: modVol, kcal: modKcal, rate: +(modVol / 24).toFixed(1), gir, estOsmol
+      };
+
+      totalProt += aaProt; totalKcal += modKcal; totalVol += modVol; totalLip += lGrams; totalGlucPP += gGrams; totalCarb += gGrams;
+      if (aa.type === 'hepa') warnings.push(L.warnAminoHepa);
+      if (gir > 5) warnings.push(L.warnGlucose);
+      if (estOsmol > 900) warnings.push(L.warnCVC);
+    }
+  }
+
+  if (epFrac > 0) {
+    const teeEP = Math.round(remainingTee * epFrac);
+    const mix = parseMixEP(document.getElementById('mixEP').value);
+    const vol = Math.round(teeEP / mix.kcalPerMl);
+    const kcal = Math.round(vol * mix.kcalPerMl);
+    const prot = +(vol / 100 * mix.protPer100).toFixed(1);
+    const carb = +(kcal * mix.carbPct / 100 / 4).toFixed(1);
+    const lip = +(kcal * mix.lipidPct / 100 / 9).toFixed(1);
+    epData = {
+      label: document.getElementById('mixEP').selectedOptions[0].text.split('(')[0].trim(),
+      vol, kcal, prot, carb, lip, rate: +(vol / 24).toFixed(1)
+    };
+    totalProt += prot; totalKcal += kcal; totalVol += vol; totalCarb += carb; totalLip += lip;
+    if ((phase === 'early' || phase === 'acute') && mix.type === 'immune') warnings.push(L.warnImmuneAcute);
+  }
+
+  if (phase === 'early' && ppFrac > 0) warnings.push(L.warnPNEarly);
+
+  const protGperKg = totalProt / weight;
+  if (protGperKg > tee.protMax) warnings.push(L.warnProtHigh);
+  if (protGperKg < tee.protMin) {
+    warnings.push(L.warnProtLow);
+    recommendations.push(L.recAminoBoost);
+  }
+  if (totalVol > 3000) { warnings.push(L.warnVolHigh); recommendations.push(L.recFluidRestrict); }
+  if (totalKcal < teeAvg * 0.6) warnings.push(L.warnUnderFed);
+  if (totalLip / weight > 1.5) warnings.push(L.warnLipidHigh);
+  if (totalCarb > 200) { warnings.push(L.warnOsmol); recommendations.push(L.recInsulin); }
+  recommendations.push(L.recMonitor);
+
+  const uniqueRecs = [...new Set(recommendations)];
+  const protCoverage = avgProt > 0 ? Math.round((totalProt / avgProt) * 100) : 0;
+  const phaseLabels = { early: L.phaseEarly, acute: L.phaseAcute, late: L.phaseLate };
+  const methodLabels = { early: L.methodEarly, acute: L.methodAcute, late: L.methodLate };
+
+  let mixHTML = `<div class="mix-detail">`;
+  if (epData) {
+    mixHTML += `<div style="margin-bottom:10px;"><strong style="color:var(--accent2);">${L.lblEPcomp} (${Math.round(epFrac*100)}%)</strong><br>${epData.label}: ${epData.vol} ${L.mlday} (${epData.rate} ${L.mlh}) · ${epData.kcal} ${L.kcal}<br>${L.lblProtein}: ${epData.prot} ${L.g} · ${L.lblCarbs}: ${epData.carb} ${L.g} · ${L.lblLipid}: ${epData.lip} ${L.g}</div>`;
+  }
+  if (ppData) {
+    mixHTML += `<div style="margin-bottom:10px;"><strong style="color:var(--accent);">${L.lblPPcomp} (${Math.round(ppFrac*100)}%)</strong><br>${ppData.label}: ${ppData.vol} ${L.mlday} (${ppData.rate} ${L.mlh}) · ${ppData.kcal} ${L.kcal}<br>${L.lblProtein}: ${ppData.prot} ${L.g} · ${L.lblGlucose}: ${ppData.gluc} ${L.g} (GIR ${ppData.gir} ${L.girUnit}) · ${L.lblLipid}: ${ppData.lip} ${L.g} · ${L.lblContainers}: ${ppData.containers}</div>`;
+  }
+  if (ppModData) {
+    mixHTML += `<div style="margin-bottom:10px;"><strong style="color:var(--accent);">${L.lblPPModComp}</strong><br>`;
+    mixHTML += `1. ${ppModData.aaLabel}: ${ppModData.aaVol} ${L.mlday} (${(ppModData.aaVol/24).toFixed(1)} ${L.mlh}) · ${L.lblProtein} ${ppModData.aaProt} ${L.g}<br>`;
+    mixHTML += `2. ${ppModData.gLabel}: ${ppModData.gVol} ${L.mlday} (${(ppModData.gVol/24).toFixed(1)} ${L.mlh}) · ${L.lblGlucose} ${ppModData.gGrams} ${L.g} (GIR ${ppModData.gir} ${L.girUnit})<br>`;
+    mixHTML += `3. ${ppModData.lLabel}: ${ppModData.lVol} ${L.mlday} (${(ppModData.lVol/24).toFixed(1)} ${L.mlh}) · ${L.lblLipid} ${ppModData.lGrams} ${L.g}<br>`;
+    mixHTML += `<span style="color:var(--text-sec);">${L.lblOsmolEst}: ${ppModData.estOsmol} ${L.mosm} · ${L.lblVolTotal} ПП: ${ppModData.vol} ${L.mlday}</span></div>`;
+  }
+  if (aminoData) {
+    mixHTML += `<div style="margin-bottom:10px;"><strong style="color:var(--ok);">${L.lblAminoComp}</strong><br>${aminoData.label}: ${aminoData.vol} ${L.mlday} · ${aminoData.kcal} ${L.kcal} · ${L.lblProtein}: ${aminoData.prot} ${L.g}</div>`;
+  }
+  if (propofolData) {
+    mixHTML += `<div style="margin-bottom:10px;"><strong style="color:var(--warn);">${L.lblPropofolComp}</strong><br>${propofolData.rate} ${L.mlh} · ${propofolData.kcal} ${L.kcal} · ${L.lblLipid}: ${propofolData.lip} ${L.g}</div>`;
+  }
+  const delta = totalKcal - teeAvg;
+  mixHTML += `<hr class="sep" style="margin:10px 0;"><strong style="color:var(--ok);">${L.lblTotal}</strong><br>${L.lblVolTotal}: ${totalVol} ${L.mlday} (${(totalVol/24).toFixed(1)} ${L.mlh})<br>${L.lblCalories}: ${totalKcal} ${L.kcal} (Δ ${delta >= 0 ? '+' + delta : delta} ${L.kcal})<br>${L.lblProtein}: ${totalProt.toFixed(1)} ${L.g} (${protGperKg.toFixed(2)} ${L.gkgday})</div>`;
+
+  let emr = `${L.emrTitle} (${phaseLabels[phase]} | ${L.stressLabels[stressCategory]}${crrtMode ? ' | CRRT' : ''})\n`;
+  emr += `${L.lWeight}: ${actualWeight} kg, ${L.lHeight}: ${height} cm${isAdjusted ? ` (AdjBW: ${weight.toFixed(1)} kg)` : ''}\n`;
+  emr += `${L.rTEE}: ${tee.teeMin}-${tee.teeMax} ${L.kcalday} | ${L.macroProtein}: ${protMinG}-${protMaxG} ${L.g}/${L.day}\n`;
+  if (epData) emr += `- ${L.lblEPcomp}: ${epData.label} ${epData.vol} ${L.mlday} (${epData.rate} ${L.mlh}), ${epData.kcal} ${L.kcal}, ${L.lblProtein} ${epData.prot} ${L.g}\n`;
+  if (ppData) emr += `- ${L.lblPPcomp}: ${ppData.label} ${ppData.vol} ${L.mlday} (${ppData.rate} ${L.mlh}), ${ppData.kcal} ${L.kcal}, ${L.lblProtein} ${ppData.prot} ${L.g}\n`;
+  if (ppModData) {
+    emr += `- ${L.lblPPModComp} (${L.lblOsmolEst}: ${ppModData.estOsmol} ${L.mosm}):\n`;
+    emr += `  ${ppModData.aaLabel} ${ppModData.aaVol} ${L.mlday} (${(ppModData.aaVol/24).toFixed(1)} ${L.mlh})\n`;
+    emr += `  ${ppModData.gLabel} ${ppModData.gVol} ${L.mlday} (${(ppModData.gVol/24).toFixed(1)} ${L.mlh}, GIR ${ppModData.gir} ${L.girUnit})\n`;
+    emr += `  ${ppModData.lLabel} ${ppModData.lVol} ${L.mlday} (${(ppModData.lVol/24).toFixed(1)} ${L.mlh})\n`;
+  }
+  if (aminoData) emr += `- ${L.lblAminoComp}: ${aminoData.label} ${aminoData.vol} ${L.mlday}, ${L.lblProtein} ${aminoData.prot} ${L.g}\n`;
+  if (propofolData) emr += `- ${L.lblPropofolComp}: ${propofolData.rate} ${L.mlh} (${propofolData.kcal} ${L.kcal}, ${L.lblLipid} ${propofolData.lip} ${L.g})\n`;
+  emr += `${L.lblTotal}: ${totalKcal} ${L.kcalday}, ${L.lblProtein} ${totalProt.toFixed(1)} ${L.g} (${protGperKg.toFixed(2)} ${L.gkgday}), ${L.lblVolTotal} ${totalVol} ${L.mlday}.`;
+  lastEmrText = emr;
+
+  const alertDivs = warnings.map(t => `<div class="alert-box alert-danger">${t}</div>`);
+  if (warnings.length === 0) alertDivs.push(`<div class="alert-box alert-ok">${L.okOptimal}</div>`);
+  alertDivs.push(`<div class="alert-box alert-info">${L.noteAccProt} <strong>${totalProt.toFixed(1)} ${L.g} (${protCoverage}%)</strong> ${L.noteOf}</div>`);
+
+  let recHTML = `<div class="recommendation-box"><div class="recommendation-title">${L.recTitle}</div><ul class="recommendation-list">`;
+  uniqueRecs.forEach(r => recHTML += `<li>${r}</li>`);
+  recHTML += `</ul></div>`;
+
+  const adjNote = isAdjusted ? `<p style="font-family:var(--mono);font-size:0.65rem;color:var(--accent2);margin-bottom:8px;">${L.lAdjCalcNote.replace('{weight}', weight.toFixed(1))}</p>` : '';
+
+  document.getElementById('placeholderState').style.display = 'none';
+  document.getElementById('resultsContent').style.display = 'block';
+  document.getElementById('resultsContent').innerHTML = `
+    <p style="font-family:var(--mono);font-size:0.66rem;color:var(--text-dim);margin-bottom:10px;"><span style="color:${phase==='late'?'var(--ok)':'var(--warn)'};font-weight:700;">${phaseLabels[phase]}</span> | ${L.stressLabels[stressCategory]}${crrtMode ? ' · CRRT' : ''}</p>
+    ${adjNote}
+    <div class="metric-grid">
+      <div class="metric-card blue"><div class="metric-label">${L.rBEE}</div><div class="metric-value">${bee}</div><div class="metric-unit">${L.kcalday}</div></div>
+      <div class="metric-card cyan"><div class="metric-label">${L.rTEE}</div><div class="metric-value">${tee.teeMin}–${tee.teeMax}</div><div class="metric-unit">${L.kcalday}</div></div>
+      <div class="metric-card amber"><div class="metric-label">${L.rNPE}</div><div class="metric-value">${npe}</div><div class="metric-unit">${L.kcalday}</div></div>
+    </div>
+    <div class="method-note">${L.methodWord}: ${methodLabels[phase]}<br><span style="color:var(--warn);">${L.icNote}</span></div>
+    <hr class="sep">
+    <table class="data-table">
+      <thead><tr><th>${L.tNutrient}</th><th>${L.tTarget}</th><th>${L.tAbsolute}</th></tr></thead>
+      <tbody>
+        <tr><td>${L.macroProtein}</td><td><span class="val">${tee.protMin.toFixed(1)}–${tee.protMax.toFixed(1)}</span> ${L.gkgday}</td><td><span class="val">${protMinG}–${protMaxG}</span> ${L.g}</td></tr>
+        <tr><td>${L.macroCarbs}</td><td><span class="val">50–60% NPE</span></td><td><span class="val">${Math.round(npe*0.5/4)}–${Math.round(npe*0.6/4)}</span> ${L.g}</td></tr>
+        <tr><td>${L.macroFat}</td><td><span class="val">30–40% NPE</span></td><td><span class="val">${Math.round(npe*0.3/9)}–${Math.round(npe*0.4/9)}</span> ${L.g}</td></tr>
+      </tbody>
+    </table>
+    <hr class="sep">
+    <div class="divider-label">${L.secMixture}</div>
+    ${mixHTML}
+    <hr class="sep">
+    <div class="divider-label">${L.secAlerts}</div>
+    ${alertDivs.join('')}
+    ${recHTML}
+  `;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toastMsg');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 2000);
+}
+
+function copyForEMR() {
+  if (!lastEmrText) renderResults();
+  if (!lastEmrText) return;
+  const done = () => showToast(LANG[currentLang].copiedToast);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(lastEmrText).then(done).catch(() => fallbackCopy(lastEmrText, done));
+  } else {
+    fallbackCopy(lastEmrText, done);
+  }
+}
+
+function fallbackCopy(text, onSuccess) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try {
+    document.execCommand('copy');
+    onSuccess();
+  } catch (e) {}
+  document.body.removeChild(ta);
+}
+
+function resetToDefault() {
+  document.getElementById('age').value = 55;
+  document.getElementById('sex').value = 'm';
+  document.getElementById('height').value = 175;
+  document.getElementById('weight').value = 80;
+  document.getElementById('phase').value = 'acute';
+  document.getElementById('stress').value = 'sepsis';
+  document.getElementById('crrtMode').checked = false;
+  document.getElementById('usePropofol').checked = false;
+  document.getElementById('propofolRate').value = 10;
+  document.getElementById('propofolPreset').value = '10';
+  document.getElementById('useAminoplasmal').checked = false;
+  document.getElementById('aminoVolume').value = 500;
+  document.getElementById('aminoPreset').value = '500';
+  document.getElementById('subtractExtras').checked = true;
+  document.querySelector('input[value="pp"]').checked = true;
+  document.getElementById('ppBag').checked = true;
+  document.getElementById('sectionPPBag').style.display = 'block';
+  document.getElementById('sectionPPMod').style.display = 'none';
+  onSplitChange(50);
+  toggleMode();
+  togglePropofol();
+  toggleAminoplasmal();
+  updateBMIDisplay();
+  renderResults();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  setLang('ru');
+  if (safeGetStorage('nutri_calc_disclaimer_v4') !== 'accepted') {
+    showDisclaimerModal();
+  }
+  ['age', 'weight', 'height'].forEach(id => {
+    document.getElementById(id).addEventListener('input', renderResults);
+  });
+  document.getElementById('sex').addEventListener('change', renderResults);
+  resetToDefault();
+});
+</script>
+</body>
+</html>
