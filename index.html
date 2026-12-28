@@ -3,9 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-<meta name="description" content="Клинический калькулятор нутритивной поддержки ОРИТ на основе ESPEN 2023 и ASPEN 2022. Версия 4.2.">
+<meta name="description" content="Клинический калькулятор нутритивной поддержки ОРИТ на основе ESPEN 2023 и ASPEN 2022. Версия 4.3.">
 <title>Нутритивная Поддержка ОРИТ | Suport Nutrițional ATI | ICU Nutrition</title>
 <script src="https://telegram.org/js/telegram-web-app.js" async></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600&display=swap');
   @import url('https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&display=swap');
@@ -340,9 +341,9 @@
     background: var(--bg-card);
     border: 1px solid var(--border);
     color: var(--text-sec);
-    padding: 7px 12px;
+    padding: 8px 12px;
     font-family: var(--mono);
-    font-size: 0.7rem;
+    font-size: 0.72rem;
     border-radius: var(--radius);
     cursor: pointer;
   }
@@ -351,8 +352,16 @@
     background: rgba(16,185,129,0.15);
     border: 1px solid rgba(16,185,129,0.4);
     color: var(--ok);
+    flex: 1;
   }
   .btn-copy:hover { background: rgba(16,185,129,0.25); }
+  .btn-pdf {
+    background: rgba(59,130,246,0.15);
+    border: 1px solid rgba(59,130,246,0.45);
+    color: var(--accent);
+    flex: 1;
+  }
+  .btn-pdf:hover { background: rgba(59,130,246,0.25); }
   .action-bar { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 
   .metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -805,7 +814,7 @@
         <button class="btn-calc" id="btnCalc" onclick="renderResults()">РАССЧИТАТЬ</button>
         <div class="action-bar">
           <button class="btn-secondary btn-copy" onclick="copyForEMR()" id="btnCopy">Скопировать для ИБ</button>
-          <button class="btn-secondary" onclick="window.print()" id="btnPrint">Печать / PDF</button>
+          <button class="btn-secondary btn-pdf" onclick="downloadPDF()" id="btnPdf">Скачать PDF</button>
         </div>
       </div>
     </div>
@@ -825,7 +834,7 @@
 </div>
 
 <div class="footer">
-  <div style="margin-bottom:6px;" id="footerMeta">v4.2 (RU / RO / EN) · ESPEN 2023 · ASPEN 2022</div>
+  <div style="margin-bottom:6px;" id="footerMeta">v4.3 (RU / RO / EN) · ESPEN 2023 · ASPEN 2022</div>
   <div id="footerText">IMSP IMU Chișinău — Secția Reanimare · Only for qualified healthcare professionals</div>
 </div>
 
@@ -906,14 +915,19 @@ const LANG = {
     lAminoPreset: 'Быстрый выбор',
     btnCalc: 'РАССЧИТАТЬ',
     btnCopy: 'Скопировать для ИБ',
-    btnPrint: 'Печать / PDF',
+    btnPdf: 'Скачать PDF',
+    pdfGenerating: 'Генерация PDF...',
+    pdfSaved: 'PDF сформирован',
+    pdfError: 'Не удалось скачать PDF в Telegram. Откройте в браузере.',
+    pdfDate: 'Дата расчёта',
+    pdfDisclaimer: 'Справочный расчёт для врачей (ESPEN 2023 / ASPEN 2022). Не является медицинским изделием. Требует клинической верификации лечащим врачом.',
     btnReset: '↺ Сброс',
     phText: 'Заполните параметры пациента и нажмите «Рассчитать»',
     copiedToast: 'Скопировано в буфер обмена',
     rBEE: 'Базальный расход (BEE)',
     rTEE: 'Суточная потребность (TEE)',
     rNPE: 'Небелковая энергия',
-    secMixture: 'Расчёт питательной смеси',
+    secMixture: 'Расчёт питательной сессии',
     secAlerts: 'Клинические предупреждения',
     tNutrient: 'Нутриент',
     tTarget: 'Целевое значение',
@@ -1028,14 +1042,19 @@ const LANG = {
     lAminoPreset: 'Selectare rapidă',
     btnCalc: 'CALCULEAZĂ',
     btnCopy: 'Copiază pentru FO',
-    btnPrint: 'Imprimare / PDF',
+    btnPdf: 'Descarcă PDF',
+    pdfGenerating: 'Generare PDF...',
+    pdfSaved: 'PDF generat',
+    pdfError: 'Nu s-a putut descărca PDF în Telegram. Deschideți în browser.',
+    pdfDate: 'Data calculului',
+    pdfDisclaimer: 'Calcul orientativ pentru medici (ESPEN 2023 / ASPEN 2022). Nu constituie dispozitiv medical. Necesită verificare clinică independentă.',
     btnReset: '↺ Resetare',
     phText: 'Completați parametrii pacientului și apăsați «Calculează»',
     copiedToast: 'Copiat în clipboard',
     rBEE: 'Cheltuială bazală (BEE)',
     rTEE: 'Necesar zilnic (TEE)',
     rNPE: 'Energie nonproteică',
-    secMixture: 'Calcul amestec nutritiv',
+    secMixture: 'Calcul sesiune nutritivă',
     secAlerts: 'Avertizări clinice',
     tNutrient: 'Nutrient',
     tTarget: 'Valoare țintă',
@@ -1150,14 +1169,19 @@ const LANG = {
     lAminoPreset: 'Quick select',
     btnCalc: 'CALCULATE',
     btnCopy: 'Copy for EMR',
-    btnPrint: 'Print / PDF',
+    btnPdf: 'Download PDF',
+    pdfGenerating: 'Generating PDF...',
+    pdfSaved: 'PDF saved',
+    pdfError: 'Could not download PDF in Telegram. Open in browser.',
+    pdfDate: 'Calculation date',
+    pdfDisclaimer: 'Reference calculation for clinicians (ESPEN 2023 / ASPEN 2022). Not a medical device. Requires independent clinical verification.',
     btnReset: '↺ Reset',
     phText: 'Enter patient parameters and click "Calculate"',
     copiedToast: 'Copied to clipboard',
     rBEE: 'Basal Expenditure (BEE)',
     rTEE: 'Daily Target (TEE)',
     rNPE: 'Non-Protein Energy',
-    secMixture: 'Formula Calculation',
+    secMixture: 'Nutrition Session Calculation',
     secAlerts: 'Clinical Warnings',
     tNutrient: 'Nutrient',
     tTarget: 'Target Range',
@@ -1217,6 +1241,7 @@ const LANG = {
 
 let currentLang = 'ru';
 let lastEmrText = '';
+let lastCalcData = null;
 
 function setLang(lang) {
   currentLang = lang;
@@ -1434,13 +1459,15 @@ function renderResults() {
   const subtractExtras = document.getElementById('subtractExtras').checked;
 
   if (age < 16 || age > 120 || height < 100 || height > 250 || actualWeight < 30 || actualWeight > 300) {
+    lastCalcData = null;
+    lastEmrText = '';
     document.getElementById('placeholderState').style.display = 'none';
     document.getElementById('resultsContent').style.display = 'block';
     document.getElementById('resultsContent').innerHTML = `<div class="alert-box alert-danger">${L.errInput}</div>`;
     return;
   }
 
-  const { weight, isAdjusted } = getEffectiveWeight(sex, actualWeight, height);
+  const { weight, isAdjusted, bmi } = getEffectiveWeight(sex, actualWeight, height);
   updateBMIDisplay();
 
   const bee = Math.round(calcBEE(sex, actualWeight, height, age));
@@ -1577,6 +1604,17 @@ function renderResults() {
   const protCoverage = avgProt > 0 ? Math.round((totalProt / avgProt) * 100) : 0;
   const phaseLabels = { early: L.phaseEarly, acute: L.phaseAcute, late: L.phaseLate };
   const methodLabels = { early: L.methodEarly, acute: L.methodAcute, late: L.methodLate };
+  const delta = totalKcal - teeAvg;
+
+  lastCalcData = {
+    age, sexLabel: sex === 'm' ? L.oMale : L.oFemale, height, actualWeight, weight, isAdjusted, bmi,
+    phaseLabel: phaseLabels[phase], stressLabel: L.stressLabels[stressCategory], crrtMode,
+    methodLabel: methodLabels[phase],
+    bee, tee, npe, protMinG, protMaxG,
+    epFrac, ppFrac, epData, ppData, ppModData, aminoData, propofolData,
+    totalVol, totalKcal, delta, totalProt, protGperKg, protCoverage,
+    warnings, uniqueRecs
+  };
 
   let mixHTML = `<div class="mix-detail">`;
   if (epData) {
@@ -1590,7 +1628,7 @@ function renderResults() {
     mixHTML += `1. ${ppModData.aaLabel}: ${ppModData.aaVol} ${L.mlday} (${(ppModData.aaVol/24).toFixed(1)} ${L.mlh}) · ${L.lblProtein} ${ppModData.aaProt} ${L.g}<br>`;
     mixHTML += `2. ${ppModData.gLabel}: ${ppModData.gVol} ${L.mlday} (${(ppModData.gVol/24).toFixed(1)} ${L.mlh}) · ${L.lblGlucose} ${ppModData.gGrams} ${L.g} (GIR ${ppModData.gir} ${L.girUnit})<br>`;
     mixHTML += `3. ${ppModData.lLabel}: ${ppModData.lVol} ${L.mlday} (${(ppModData.lVol/24).toFixed(1)} ${L.mlh}) · ${L.lblLipid} ${ppModData.lGrams} ${L.g}<br>`;
-    mixHTML += `<span style="color:var(--text-sec);">${L.lblOsmolEst}: ${ppModData.estOsmol} ${L.mosm} · ${L.lblVolTotal} ПП: ${ppModData.vol} ${L.mlday}</span></div>`;
+    mixHTML += `<span style="color:var(--text-sec);">${L.lblOsmolEst}: ${ppModData.estOsmol} ${L.mosm} · ${L.lblVolTotal}: ${ppModData.vol} ${L.mlday}</span></div>`;
   }
   if (aminoData) {
     mixHTML += `<div style="margin-bottom:10px;"><strong style="color:var(--ok);">${L.lblAminoComp}</strong><br>${aminoData.label}: ${aminoData.vol} ${L.mlday} · ${aminoData.kcal} ${L.kcal} · ${L.lblProtein}: ${aminoData.prot} ${L.g}</div>`;
@@ -1598,24 +1636,38 @@ function renderResults() {
   if (propofolData) {
     mixHTML += `<div style="margin-bottom:10px;"><strong style="color:var(--warn);">${L.lblPropofolComp}</strong><br>${propofolData.rate} ${L.mlh} · ${propofolData.kcal} ${L.kcal} · ${L.lblLipid}: ${propofolData.lip} ${L.g}</div>`;
   }
-  const delta = totalKcal - teeAvg;
   mixHTML += `<hr class="sep" style="margin:10px 0;"><strong style="color:var(--ok);">${L.lblTotal}</strong><br>${L.lblVolTotal}: ${totalVol} ${L.mlday} (${(totalVol/24).toFixed(1)} ${L.mlh})<br>${L.lblCalories}: ${totalKcal} ${L.kcal} (Δ ${delta >= 0 ? '+' + delta : delta} ${L.kcal})<br>${L.lblProtein}: ${totalProt.toFixed(1)} ${L.g} (${protGperKg.toFixed(2)} ${L.gkgday})</div>`;
 
+  // Plain-text EMR note (no Markdown symbols, no emojis)
   let emr = `${L.emrTitle} (${phaseLabels[phase]} | ${L.stressLabels[stressCategory]}${crrtMode ? ' | CRRT' : ''})\n`;
-  emr += `${L.lWeight}: ${actualWeight} kg, ${L.lHeight}: ${height} cm${isAdjusted ? ` (AdjBW: ${weight.toFixed(1)} kg)` : ''}\n`;
-  emr += `${L.rTEE}: ${tee.teeMin}-${tee.teeMax} ${L.kcalday} | ${L.macroProtein}: ${protMinG}-${protMaxG} ${L.g}/${L.day}\n`;
-  if (epData) emr += `- ${L.lblEPcomp}: ${epData.label} ${epData.vol} ${L.mlday} (${epData.rate} ${L.mlh}), ${epData.kcal} ${L.kcal}, ${L.lblProtein} ${epData.prot} ${L.g}\n`;
-  if (ppData) emr += `- ${L.lblPPcomp}: ${ppData.label} ${ppData.vol} ${L.mlday} (${ppData.rate} ${L.mlh}), ${ppData.kcal} ${L.kcal}, ${L.lblProtein} ${ppData.prot} ${L.g}\n`;
+  emr += `${L.lAge}: ${age}, ${L.lSex}: ${sex === 'm' ? L.oMale : L.oFemale}, ${L.lWeight}: ${actualWeight} kg, ${L.lHeight}: ${height} cm, BMI: ${bmi.toFixed(1)}${isAdjusted ? ` (AdjBW: ${weight.toFixed(1)} kg)` : ''}\n`;
+  emr += `${L.rBEE}: ${bee} ${L.kcalday} | ${L.rTEE}: ${tee.teeMin}-${tee.teeMax} ${L.kcalday} | ${L.rNPE}: ${npe} ${L.kcalday}\n`;
+  emr += `${L.macroProtein}: ${protMinG}-${protMaxG} ${L.g}/${L.day} (${tee.protMin.toFixed(1)}-${tee.protMax.toFixed(1)} ${L.gkgday})\n\n`;
+
+  emr += `${L.secMixture}:\n`;
+  if (epData) emr += `- ${L.lblEPcomp} (${Math.round(epFrac*100)}%): ${epData.label} ${epData.vol} ${L.mlday} (${epData.rate} ${L.mlh}), ${epData.kcal} ${L.kcal}, ${L.lblProtein} ${epData.prot} ${L.g}, ${L.lblCarbs} ${epData.carb} ${L.g}, ${L.lblLipid} ${epData.lip} ${L.g}\n`;
+  if (ppData) emr += `- ${L.lblPPcomp} (${Math.round(ppFrac*100)}%): ${ppData.label} ${ppData.vol} ${L.mlday} (${ppData.rate} ${L.mlh}), ${ppData.kcal} ${L.kcal}, ${L.lblProtein} ${ppData.prot} ${L.g}, ${L.lblGlucose} ${ppData.gluc} ${L.g} (GIR ${ppData.gir} ${L.girUnit}), ${L.lblLipid} ${ppData.lip} ${L.g}, ${L.lblContainers}: ${ppData.containers}\n`;
   if (ppModData) {
     emr += `- ${L.lblPPModComp} (${L.lblOsmolEst}: ${ppModData.estOsmol} ${L.mosm}):\n`;
-    emr += `  ${ppModData.aaLabel} ${ppModData.aaVol} ${L.mlday} (${(ppModData.aaVol/24).toFixed(1)} ${L.mlh})\n`;
-    emr += `  ${ppModData.gLabel} ${ppModData.gVol} ${L.mlday} (${(ppModData.gVol/24).toFixed(1)} ${L.mlh}, GIR ${ppModData.gir} ${L.girUnit})\n`;
-    emr += `  ${ppModData.lLabel} ${ppModData.lVol} ${L.mlday} (${(ppModData.lVol/24).toFixed(1)} ${L.mlh})\n`;
+    emr += `  1. ${ppModData.aaLabel}: ${ppModData.aaVol} ${L.mlday} (${(ppModData.aaVol/24).toFixed(1)} ${L.mlh}), ${L.lblProtein} ${ppModData.aaProt} ${L.g}\n`;
+    emr += `  2. ${ppModData.gLabel}: ${ppModData.gVol} ${L.mlday} (${(ppModData.gVol/24).toFixed(1)} ${L.mlh}), ${L.lblGlucose} ${ppModData.gGrams} ${L.g} (GIR ${ppModData.gir} ${L.girUnit})\n`;
+    emr += `  3. ${ppModData.lLabel}: ${ppModData.lVol} ${L.mlday} (${(ppModData.lVol/24).toFixed(1)} ${L.mlh}), ${L.lblLipid} ${ppModData.lGrams} ${L.g}\n`;
   }
-  if (aminoData) emr += `- ${L.lblAminoComp}: ${aminoData.label} ${aminoData.vol} ${L.mlday}, ${L.lblProtein} ${aminoData.prot} ${L.g}\n`;
-  if (propofolData) emr += `- ${L.lblPropofolComp}: ${propofolData.rate} ${L.mlh} (${propofolData.kcal} ${L.kcal}, ${L.lblLipid} ${propofolData.lip} ${L.g})\n`;
-  emr += `${L.lblTotal}: ${totalKcal} ${L.kcalday}, ${L.lblProtein} ${totalProt.toFixed(1)} ${L.g} (${protGperKg.toFixed(2)} ${L.gkgday}), ${L.lblVolTotal} ${totalVol} ${L.mlday}.`;
-  lastEmrText = emr;
+  if (aminoData) emr += `- ${L.lblAminoComp}: ${aminoData.label} ${aminoData.vol} ${L.mlday}, ${aminoData.kcal} ${L.kcal}, ${L.lblProtein} ${aminoData.prot} ${L.g}\n`;
+  if (propofolData) emr += `- ${L.lblPropofolComp}: ${propofolData.rate} ${L.mlh}, ${propofolData.kcal} ${L.kcal}, ${L.lblLipid} ${propofolData.lip} ${L.g}\n`;
+  emr += `${L.lblTotal}: ${L.lblVolTotal} ${totalVol} ${L.mlday} (${(totalVol/24).toFixed(1)} ${L.mlh}), ${L.lblCalories} ${totalKcal} ${L.kcalday} (${delta >= 0 ? '+' + delta : delta} ${L.kcal}), ${L.lblProtein} ${totalProt.toFixed(1)} ${L.g} (${protGperKg.toFixed(2)} ${L.gkgday}).\n\n`;
+
+  emr += `${L.secAlerts}:\n`;
+  if (warnings.length === 0) {
+    emr += `- ${L.okOptimal}\n`;
+  } else {
+    warnings.forEach(w => { emr += `- ${w}\n`; });
+  }
+  emr += `- ${L.noteAccProt} ${totalProt.toFixed(1)} ${L.g} (${protCoverage}%) ${L.noteOf}\n\n`;
+
+  emr += `${L.recTitle}:\n`;
+  uniqueRecs.forEach((r, idx) => { emr += `${idx + 1}. ${r}\n`; });
+  lastEmrText = emr.trim();
 
   const alertDivs = warnings.map(t => `<div class="alert-box alert-danger">${t}</div>`);
   if (warnings.length === 0) alertDivs.push(`<div class="alert-box alert-ok">${L.okOptimal}</div>`);
@@ -1657,11 +1709,147 @@ function renderResults() {
   `;
 }
 
+function buildPdfHtml(d, L) {
+  const now = new Date();
+  const dateStr = now.toLocaleString(currentLang === 'ru' ? 'ru-RU' : (currentLang === 'ro' ? 'ro-RO' : 'en-GB'));
+
+  let sessionRows = '';
+  if (d.epData) {
+    sessionRows += `<div style="margin-bottom:8px; padding:8px 10px; background:#f0f9ff; border-left:3px solid #0284c7;">
+      <div style="font-weight:700; color:#0369a1; margin-bottom:2px;">${L.lblEPcomp} (${Math.round(d.epFrac*100)}%)</div>
+      <div>${d.epData.label}: <strong>${d.epData.vol} ${L.mlday}</strong> (${d.epData.rate} ${L.mlh}) | ${d.epData.kcal} ${L.kcal}</div>
+      <div style="color:#475569;">${L.lblProtein}: ${d.epData.prot} ${L.g} | ${L.lblCarbs}: ${d.epData.carb} ${L.g} | ${L.lblLipid}: ${d.epData.lip} ${L.g}</div>
+    </div>`;
+  }
+  if (d.ppData) {
+    sessionRows += `<div style="margin-bottom:8px; padding:8px 10px; background:#eff6ff; border-left:3px solid #2563eb;">
+      <div style="font-weight:700; color:#1d4ed8; margin-bottom:2px;">${L.lblPPcomp} (${Math.round(d.ppFrac*100)}%)</div>
+      <div>${d.ppData.label}: <strong>${d.ppData.vol} ${L.mlday}</strong> (${d.ppData.rate} ${L.mlh}) | ${d.ppData.kcal} ${L.kcal}</div>
+      <div style="color:#475569;">${L.lblProtein}: ${d.ppData.prot} ${L.g} | ${L.lblGlucose}: ${d.ppData.gluc} ${L.g} (GIR ${d.ppData.gir} ${L.girUnit}) | ${L.lblLipid}: ${d.ppData.lip} ${L.g} | ${L.lblContainers}: ${d.ppData.containers}</div>
+    </div>`;
+  }
+  if (d.ppModData) {
+    sessionRows += `<div style="margin-bottom:8px; padding:8px 10px; background:#eff6ff; border-left:3px solid #2563eb;">
+      <div style="font-weight:700; color:#1d4ed8; margin-bottom:4px;">${L.lblPPModComp}</div>
+      <div>1. ${d.ppModData.aaLabel}: <strong>${d.ppModData.aaVol} ${L.mlday}</strong> (${(d.ppModData.aaVol/24).toFixed(1)} ${L.mlh}) | ${L.lblProtein}: ${d.ppModData.aaProt} ${L.g}</div>
+      <div>2. ${d.ppModData.gLabel}: <strong>${d.ppModData.gVol} ${L.mlday}</strong> (${(d.ppModData.gVol/24).toFixed(1)} ${L.mlh}) | ${L.lblGlucose}: ${d.ppModData.gGrams} ${L.g} (GIR ${d.ppModData.gir} ${L.girUnit})</div>
+      <div>3. ${d.ppModData.lLabel}: <strong>${d.ppModData.lVol} ${L.mlday}</strong> (${(d.ppModData.lVol/24).toFixed(1)} ${L.mlh}) | ${L.lblLipid}: ${d.ppModData.lGrams} ${L.g}</div>
+      <div style="color:#475569; margin-top:3px;">${L.lblOsmolEst}: <strong>${d.ppModData.estOsmol} ${L.mosm}</strong> | ${L.lblVolTotal}: ${d.ppModData.vol} ${L.mlday}</div>
+    </div>`;
+  }
+  if (d.aminoData) {
+    sessionRows += `<div style="margin-bottom:8px; padding:8px 10px; background:#ecfdf5; border-left:3px solid #059669;">
+      <div style="font-weight:700; color:#047857;">${L.lblAminoComp}</div>
+      <div>${d.aminoData.label}: <strong>${d.aminoData.vol} ${L.mlday}</strong> | ${d.aminoData.kcal} ${L.kcal} | ${L.lblProtein}: ${d.aminoData.prot} ${L.g}</div>
+    </div>`;
+  }
+  if (d.propofolData) {
+    sessionRows += `<div style="margin-bottom:8px; padding:8px 10px; background:#fffbeb; border-left:3px solid #d97706;">
+      <div style="font-weight:700; color:#b45309;">${L.lblPropofolComp}</div>
+      <div>${d.propofolData.rate} ${L.mlh} | ${d.propofolData.kcal} ${L.kcal} | ${L.lblLipid}: ${d.propofolData.lip} ${L.g}</div>
+    </div>`;
+  }
+
+  let alertsHtml = '';
+  if (d.warnings.length === 0) {
+    alertsHtml += `<div style="padding:7px 10px; margin-bottom:6px; background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; border-radius:4px;">${L.okOptimal}</div>`;
+  } else {
+    d.warnings.forEach(w => {
+      alertsHtml += `<div style="padding:7px 10px; margin-bottom:6px; background:#fef2f2; border:1px solid #fecaca; color:#991b1b; border-radius:4px;">${w}</div>`;
+    });
+  }
+  alertsHtml += `<div style="padding:7px 10px; margin-bottom:6px; background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; border-radius:4px;">${L.noteAccProt} <strong>${d.totalProt.toFixed(1)} ${L.g} (${d.protCoverage}%)</strong> ${L.noteOf}</div>`;
+
+  let recsHtml = '<ul style="margin:6px 0 0 18px; padding:0; color:#1e293b;">';
+  d.uniqueRecs.forEach(r => {
+    recsHtml += `<li style="margin-bottom:4px;">${r}</li>`;
+  });
+  recsHtml += '</ul>';
+
+  return `
+  <div style="font-family: Arial, Helvetica, sans-serif; color:#111827; background:#ffffff; padding:18px; font-size:12px; line-height:1.45;">
+    <div style="border-bottom:2px solid #1e3a8a; padding-bottom:8px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:flex-end;">
+      <div>
+        <div style="font-size:16px; font-weight:700; color:#1e3a8a; text-transform:uppercase;">${L.emrTitle}</div>
+        <div style="font-size:11px; color:#475569;">${L.hSub} | ESPEN 2023 / ASPEN 2022</div>
+      </div>
+      <div style="font-size:10px; color:#64748b; text-align:right;">
+        <div>${L.pdfDate}: ${dateStr}</div>
+        <div>${d.phaseLabel} | ${d.stressLabel}${d.crrtMode ? ' | CRRT' : ''}</div>
+      </div>
+    </div>
+
+    <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:10px; margin-bottom:12px;">
+      <div><strong>${L.pPatient}:</strong> ${L.lAge}: ${d.age} | ${L.lSex}: ${d.sexLabel} | ${L.lHeight}: ${d.height} cm | ${L.lWeight}: ${d.actualWeight} kg | BMI: ${d.bmi.toFixed(1)} kg/m2${d.isAdjusted ? ` (AdjBW: ${d.weight.toFixed(1)} kg)` : ''}</div>
+      <div style="margin-top:4px; color:#334155;"><strong>${L.rBEE}:</strong> ${d.bee} ${L.kcalday} &nbsp;|&nbsp; <strong>${L.rTEE}:</strong> ${d.tee.teeMin}-${d.tee.teeMax} ${L.kcalday} &nbsp;|&nbsp; <strong>${L.rNPE}:</strong> ${d.npe} ${L.kcalday}</div>
+      <div style="margin-top:2px; color:#334155;"><strong>${L.macroProtein}:</strong> ${d.protMinG}-${d.protMaxG} ${L.g}/${L.day} (${d.tee.protMin.toFixed(1)}-${d.tee.protMax.toFixed(1)} ${L.gkgday})</div>
+    </div>
+
+    <div style="font-size:13px; font-weight:700; color:#0f172a; text-transform:uppercase; border-bottom:1px solid #cbd5e1; padding-bottom:4px; margin-bottom:8px;">1. ${L.secMixture}</div>
+    ${sessionRows}
+    <div style="padding:10px; background:#f1f5f9; border:1px solid #94a3b8; border-radius:6px; margin-bottom:14px;">
+      <div style="font-weight:700; color:#0f172a; margin-bottom:3px;">${L.lblTotal}</div>
+      <div>${L.lblVolTotal}: <strong>${d.totalVol} ${L.mlday}</strong> (${(d.totalVol/24).toFixed(1)} ${L.mlh})</div>
+      <div>${L.lblCalories}: <strong>${d.totalKcal} ${L.kcalday}</strong> (${d.delta >= 0 ? '+' + d.delta : d.delta} ${L.kcal})</div>
+      <div>${L.lblProtein}: <strong>${d.totalProt.toFixed(1)} ${L.g}</strong> (${d.protGperKg.toFixed(2)} ${L.gkgday})</div>
+    </div>
+
+    <div style="font-size:13px; font-weight:700; color:#0f172a; text-transform:uppercase; border-bottom:1px solid #cbd5e1; padding-bottom:4px; margin-bottom:8px;">2. ${L.secAlerts}</div>
+    <div style="margin-bottom:14px;">${alertsHtml}</div>
+
+    <div style="font-size:13px; font-weight:700; color:#0f172a; text-transform:uppercase; border-bottom:1px solid #cbd5e1; padding-bottom:4px; margin-bottom:6px;">3. ${L.recTitle}</div>
+    <div style="background:#f0fdfa; border:1px solid #99f6e4; border-radius:6px; padding:10px; margin-bottom:14px;">
+      ${recsHtml}
+    </div>
+
+    <div style="border-top:1px solid #cbd5e1; padding-top:8px; font-size:9px; color:#64748b;">
+      ${L.pdfDisclaimer}
+    </div>
+  </div>`;
+}
+
+function downloadPDF() {
+  if (!lastCalcData) renderResults();
+  if (!lastCalcData) return;
+  const L = LANG[currentLang];
+  const btn = document.getElementById('btnPdf');
+
+  if (typeof html2pdf === 'undefined') {
+    window.print();
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = L.pdfGenerating;
+
+  const htmlStr = buildPdfHtml(lastCalcData, L);
+  const dateTag = new Date().toISOString().slice(0, 10);
+  const opt = {
+    margin: 8,
+    filename: `ICU_Nutrition_${dateTag}.pdf`,
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+  };
+
+  html2pdf().set(opt).from(htmlStr).save()
+    .then(() => {
+      showToast(L.pdfSaved);
+    })
+    .catch(() => {
+      showToast(L.pdfError);
+    })
+    .finally(() => {
+      btn.disabled = false;
+      btn.textContent = L.btnPdf;
+    });
+}
+
 function showToast(msg) {
   const t = document.getElementById('toastMsg');
   t.textContent = msg;
   t.style.display = 'block';
-  setTimeout(() => t.style.display = 'none', 2000);
+  setTimeout(() => t.style.display = 'none', 2200);
 }
 
 function copyForEMR() {
