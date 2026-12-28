@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-<meta name="description" content="Клинический калькулятор нутритивной поддержки ОРИТ на основе ESPEN 2023 и ASPEN 2022. Версия 4.3.">
+<meta name="description" content="Клинический калькулятор нутритивной поддержки ОРИТ на основе ESPEN 2023 и ASPEN 2022. Версия 4.4.">
 <title>Нутритивная Поддержка ОРИТ | Suport Nutrițional ATI | ICU Nutrition</title>
 <script src="https://telegram.org/js/telegram-web-app.js" async></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
@@ -834,12 +834,92 @@
 </div>
 
 <div class="footer">
-  <div style="margin-bottom:6px;" id="footerMeta">v4.3 (RU / RO / EN) · ESPEN 2023 · ASPEN 2022</div>
+  <div style="margin-bottom:6px;" id="footerMeta">v4.4 (RU / RO / EN) · ESPEN 2023 · ASPEN 2022</div>
   <div id="footerText">IMSP IMU Chișinău — Secția Reanimare · Only for qualified healthcare professionals</div>
 </div>
 
 <script>
 'use strict';
+
+// =========================================================
+// GOOGLE ANALYTICS 4 (ЗАМЕНИТЕ G-XXXXXXXXXX НА ВАШ ID)
+// =========================================================
+const GA_MEASUREMENT_ID = 'G-XXXXXXXXXX';
+
+(function initGA4() {
+  if (!GA_MEASUREMENT_ID || GA_MEASUREMENT_ID === 'G-XXXXXXXXXX') return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  window.gtag('config', GA_MEASUREMENT_ID, {
+    send_page_view: true,
+    transport_type: 'beacon'
+  });
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA_MEASUREMENT_ID);
+  document.head.appendChild(s);
+})();
+
+let analyticsTimer = null;
+let hasUnsentInteraction = false;
+let isInitialLoad = true;
+
+function getAnalyticsSnapshot() {
+  const modeEl = document.querySelector('input[name="mode"]:checked');
+  const ppSubEl = document.querySelector('input[name="ppSub"]:checked');
+  const mode = modeEl ? modeEl.value : 'pp';
+  const ppSub = ppSubEl ? ppSubEl.value : 'bag';
+  const mixPPSel = document.getElementById('mixPP');
+  const mixEPSel = document.getElementById('mixEP');
+  const ppLabel = (mode === 'pp' || mode === 'combo')
+    ? (ppSub === 'bag' && mixPPSel ? mixPPSel.selectedOptions[0].text.split('(')[0].trim() : 'Modular_PN')
+    : 'none';
+  const epLabel = (mode === 'ep' || mode === 'combo') && mixEPSel
+    ? mixEPSel.selectedOptions[0].text.split('(')[0].trim()
+    : 'none';
+  return {
+    app_lang: currentLang,
+    nutr_mode: mode,
+    pp_submode: (mode === 'pp' || mode === 'combo') ? ppSub : 'none',
+    icu_phase: document.getElementById('phase').value,
+    icu_category: document.getElementById('stress').value,
+    crrt_active: document.getElementById('crrtMode').checked ? 'yes' : 'no',
+    propofol_active: document.getElementById('usePropofol').checked ? 'yes' : 'no',
+    formula_pp: ppLabel,
+    formula_ep: epLabel,
+    platform: (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) ? 'telegram' : 'web'
+  };
+}
+
+function trackGA(eventName, extraParams) {
+  if (typeof window.gtag !== 'function') return;
+  try {
+    const payload = Object.assign({}, getAnalyticsSnapshot(), extraParams || {}, { transport_type: 'beacon' });
+    window.gtag('event', eventName, payload);
+  } catch (e) {}
+}
+
+function scheduleSilentCalcTrack() {
+  if (isInitialLoad) return;
+  hasUnsentInteraction = true;
+  clearTimeout(analyticsTimer);
+  analyticsTimer = setTimeout(() => {
+    if (hasUnsentInteraction) {
+      trackGA('calc_engaged', { trigger: 'debounce_6s' });
+      hasUnsentInteraction = false;
+    }
+  }, 6000);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && hasUnsentInteraction) {
+    clearTimeout(analyticsTimer);
+    trackGA('calc_engaged', { trigger: 'page_hide' });
+    hasUnsentInteraction = false;
+  }
+});
+
 
 try {
   if (window.Telegram && window.Telegram.WebApp) {
@@ -1445,6 +1525,7 @@ function autoFillModularPN() {
   document.getElementById('modGlucVol').value = Math.max(0, glucVol);
   document.getElementById('modLipVol').value = Math.max(0, lipVol);
   renderResults();
+  trackGA('autofill_modular');
 }
 
 function renderResults() {
@@ -1707,6 +1788,7 @@ function renderResults() {
     ${alertDivs.join('')}
     ${recHTML}
   `;
+  scheduleSilentCalcTrack();
 }
 
 function buildPdfHtml(d, L) {
@@ -1811,6 +1893,9 @@ function buildPdfHtml(d, L) {
 function downloadPDF() {
   if (!lastCalcData) renderResults();
   if (!lastCalcData) return;
+  hasUnsentInteraction = false;
+  clearTimeout(analyticsTimer);
+  trackGA('download_pdf');
   const L = LANG[currentLang];
   const btn = document.getElementById('btnPdf');
 
@@ -1855,6 +1940,9 @@ function showToast(msg) {
 function copyForEMR() {
   if (!lastEmrText) renderResults();
   if (!lastEmrText) return;
+  hasUnsentInteraction = false;
+  clearTimeout(analyticsTimer);
+  trackGA('copy_emr');
   const done = () => showToast(LANG[currentLang].copiedToast);
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(lastEmrText).then(done).catch(() => fallbackCopy(lastEmrText, done));
@@ -1915,6 +2003,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.getElementById('sex').addEventListener('change', renderResults);
   resetToDefault();
+  isInitialLoad = false;
+  trackGA('app_open');
 });
 </script>
 </body>
